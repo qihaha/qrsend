@@ -4,6 +4,7 @@
   // shows them may hold a code, or step through them by hand.
   import { onDestroy } from "svelte";
   import { renderText } from "../lib/core";
+  import { t } from "../lib/i18n.svelte";
   import { toDataUrl } from "../lib/qrdraw";
 
   let { codes, alt, testid }: { codes: string[]; alt: string; testid: string } = $props();
@@ -27,10 +28,10 @@
   <img src={pictures[at]} {alt} data-testid={testid} data-part={at + 1} data-parts={pictures.length} />
   {#if pictures.length > 1}
     <div class="row small">
-      <button class="link" onclick={() => step(-1)} aria-label="Previous code">◀</button>
-      <span>Code {at + 1} of {pictures.length}</span>
-      <button class="link" onclick={() => step(1)} aria-label="Next code">▶</button>
-      <button class="link" onclick={() => (playing = !playing)}>{playing ? "Hold" : "Go on"}</button>
+      <button class="link" onclick={() => step(-1)} aria-label={t("codeTurn.previous")}>◀</button>
+      <span>{t("codeTurn.of", { n: at + 1, total: pictures.length })}</span>
+      <button class="link" onclick={() => step(1)} aria-label={t("codeTurn.next")}>▶</button>
+      <button class="link" onclick={() => (playing = !playing)}>{playing ? t("codeTurn.hold") : t("codeTurn.goOn")}</button>
     </div>
   {/if}
 </div>

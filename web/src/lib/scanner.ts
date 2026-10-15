@@ -3,6 +3,7 @@
 // sender's screen).
 import { Guide, dotSize, type Advice, type Look } from "./guide";
 import ScanWorker from "./scan.worker?worker";
+import { tw } from "./i18n/index";
 import { recoverFromLoadFailure } from "./update";
 
 export interface ScanStats {
@@ -28,6 +29,27 @@ export interface ScanStats {
 
 /** A running average that follows the last twenty or so values. */
 const follow = (average: number, value: number) => (average === 0 ? value : average + (value - average) / 20);
+
+/**
+ * The camera (and screen capture) is out of reach because the page is not in a
+ * secure context: a browser exposes `navigator.mediaDevices` only over HTTPS,
+ * on localhost, or from a file. On plain HTTP — a LAN address like
+ * `http://192.168.1.5` — it is simply missing, and reaching for it would throw
+ * a bare `TypeError` that says nothing about the cause.
+ */
+export class NoSecureContextError extends Error {
+  constructor() {
+    super("navigator.mediaDevices is unavailable outside a secure context");
+    this.name = "NoSecureContextError";
+  }
+}
+
+/** The camera API, or `NoSecureContextError` explaining that the page is not secure. */
+function requireMediaDevices(): MediaDevices {
+  const devices = navigator.mediaDevices;
+  if (!devices?.getUserMedia) throw new NoSecureContextError();
+  return devices;
+}
 
 type VideoWithRvfc = HTMLVideoElement & {
   requestVideoFrameCallback?: (cb: () => void) => number;
@@ -114,6 +136,9 @@ export class Scanner {
   }
 
   static async cameras(): Promise<MediaDeviceInfo[]> {
+    // No camera to pick from when the page cannot reach one at all: the failure
+    // shows when a camera is actually asked for (see `requireMediaDevices`).
+    if (!navigator.mediaDevices?.enumerateDevices) return [];
     const all = await navigator.mediaDevices.enumerateDevices();
     return all.filter((d) => d.kind === "videoinput");
   }
@@ -128,7 +153,7 @@ export class Scanner {
     const video: MediaTrackConstraints = deviceId
       ? { deviceId: { exact: deviceId } }
       : { facingMode: { ideal: facing } };
-    const stream = await navigator.mediaDevices.getUserMedia({
+    const stream = await requireMediaDevices().getUserMedia({
       audio: false,
       video: { ...video, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
     });
@@ -159,7 +184,11 @@ export class Scanner {
   async startScreen(onEnded?: () => void): Promise<void> {
     this.stop();
     const turn = this.turn;
-    const stream = await navigator.mediaDevices.getDisplayMedia({ audio: false, video: { frameRate: { ideal: 30 } } });
+    const devices = navigator.mediaDevices;
+    // Screen capture needs the same secure context as the camera; the cause is
+    // the same, so it is reported the same way.
+    if (!devices?.getDisplayMedia) throw new NoSecureContextError();
+    const stream = await devices.getDisplayMedia({ audio: false, video: { frameRate: { ideal: 30 } } });
     if (turn !== this.turn) {
       stream.getTracks().forEach((t) => t.stop());
       return;
@@ -226,7 +255,7 @@ export class Scanner {
     v.playsInline = true;
     await new Promise<void>((resolve, reject) => {
       v.onloadedmetadata = () => resolve();
-      v.onerror = () => reject(new Error("This video cannot be played in this browser."));
+      v.onerror = () => reject(new Error(tw("err.videoCannotPlay")));
     });
     const step = 1 / (await this.frameRate());
     if (turn !== this.turn) return false;

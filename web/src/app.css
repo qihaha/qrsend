@@ -262,3 +262,47 @@ code,
   white-space: nowrap;
   min-width: 0;
 }
+
+/* A card that can be folded away (a <details>): its summary is the heading and
+   a short state, so nothing hidden is a surprise. Used where a setting is only
+   occasionally wanted (the Send page's receivers and display; the Receive
+   page's one-time key). */
+.option > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.option > summary::-webkit-details-marker {
+  display: none;
+}
+
+.option > summary h3 {
+  margin: 0;
+}
+
+.option > summary::before {
+  content: "";
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.option[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.option[open] > summary {
+  margin-bottom: 12px;
+}
+
+.option > summary .badge,
+.option > summary span {
+  margin-left: auto;
+}

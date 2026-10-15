@@ -1,4 +1,5 @@
 import { expect, test, webkit } from "@playwright/test";
+import { showSendOptions } from "./sections";
 
 // WebKit is what Safari and every browser on iPhone and iPad run on. It
 // differs from Chrome in places that matter here, so the basics are checked
@@ -7,7 +8,7 @@ import { expect, test, webkit } from "@playwright/test";
 test("WebKit: a device ID can be created and is still there after a reload", async ({ baseURL }) => {
   const browser = await webkit.launch();
   try {
-    const page = await (await browser.newContext({ baseURL })).newPage();
+    const page = await (await browser.newContext({ locale: "en-US", baseURL })).newPage();
     await page.goto("./#/devices");
     // WebKit on a Mac or an iPhone creates the keys but returns nothing when
     // they are read back from IndexedDB; the page must then say that it keeps
@@ -34,8 +35,9 @@ test("WebKit: a device ID can be created and is still there after a reload", asy
 test("WebKit: the engine packs a text and the player shows codes", async ({ baseURL }) => {
   const browser = await webkit.launch();
   try {
-    const page = await (await browser.newContext({ baseURL })).newPage();
+    const page = await (await browser.newContext({ locale: "en-US", baseURL })).newPage();
     await page.goto("./#/send");
+    await showSendOptions(page);
     await page.getByRole("tab", { name: "Text" }).click();
     await page.getByPlaceholder("Paste or type anything…").fill("WebKit works");
     await page.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();

@@ -81,6 +81,9 @@ function header(): string[] {
   return [
     `QRSend ${__APP_VERSION__} (built ${__BUILD_TIME__}) · log of ${beganAt.toISOString()}`,
     `browser: ${navigator.userAgent}`,
+    // A secure context (HTTPS, localhost) is what lets the camera and the
+    // clipboard work at all: worth knowing when one of them fails.
+    `page: ${location.protocol.replace(":", "")} · secure context: ${window.isSecureContext ? "yes" : "no"}`,
     `screen: ${screen.width}×${screen.height} at ${window.devicePixelRatio}x · window ${window.innerWidth}×${window.innerHeight} · cores ${
       navigator.hardwareConcurrency ?? "?"
     } · memory ${nav.deviceMemory ?? "?"} GB · network ${nav.connection?.type ?? "?"} (as fast as ${

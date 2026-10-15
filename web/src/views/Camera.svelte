@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { ADVICE } from "../lib/guide";
+  import { t } from "../lib/i18n.svelte";
   import { log, logEvery } from "../lib/log";
   import { featureOn } from "../lib/prefs";
-  import { Scanner, type ScanStats } from "../lib/scanner";
+  import { Scanner, NoSecureContextError, type ScanStats } from "../lib/scanner";
 
   let {
     ontexts,
@@ -30,6 +31,8 @@
   let video: HTMLVideoElement;
   let scanner: Scanner | undefined;
   let error = $state("");
+  /** The camera is out of reach because the page is not secure (see `camera.insecureHint`). */
+  let insecure = $state(false);
   let stats = $state<ScanStats | undefined>();
   let cameras = $state<MediaDeviceInfo[]>([]);
   let cameraId = $state("");
@@ -38,6 +41,7 @@
 
   async function start() {
     error = "";
+    insecure = false;
     fileProgress = undefined;
     onScreen = false;
     try {
@@ -48,10 +52,15 @@
     } catch (e) {
       started = false;
       log("camera", "failed", { error: e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 160) : String(e) });
-      error =
-        e instanceof DOMException && e.name === "NotAllowedError"
-          ? "Camera access was denied. Allow it in the browser settings and try again."
-          : `Cannot open the camera: ${e instanceof Error ? e.message : e}`;
+      if (e instanceof NoSecureContextError) {
+        insecure = true;
+        error = t("camera.insecure");
+      } else {
+        error =
+          e instanceof DOMException && e.name === "NotAllowedError"
+            ? t("camera.denied")
+            : t("camera.cannotOpen", { error: e instanceof Error ? e.message : String(e) });
+      }
     }
   }
 
@@ -69,6 +78,7 @@
   async function useScreen() {
     if (!scanner) return;
     error = "";
+    insecure = false;
     fileProgress = undefined;
     try {
       await scanner.startScreen(() => {
@@ -79,8 +89,11 @@
       onScreen = true;
     } catch (e) {
       // Closing the picker is not an error worth showing.
-      if (!(e instanceof DOMException && e.name === "NotAllowedError")) {
-        error = `Cannot capture the screen: ${e instanceof Error ? e.message : e}`;
+      if (e instanceof NoSecureContextError) {
+        insecure = true;
+        error = t("camera.insecure");
+      } else if (!(e instanceof DOMException && e.name === "NotAllowedError")) {
+        error = t("camera.cannotCapture", { error: e instanceof Error ? e.message : String(e) });
       }
     }
   }
@@ -88,6 +101,7 @@
   async function scanFile(file: File | undefined) {
     if (!file || !scanner) return;
     error = "";
+    insecure = false;
     started = true;
     onScreen = false;
     fileProgress = { name: file.name, at: 0, duration: 0, ended: false };
@@ -158,44 +172,55 @@
   <!-- svelte-ignore a11y_media_has_caption -->
   <video bind:this={video} playsinline muted></video>
   {#if advice}
-    <p class="advice" role="status" data-testid="camera-advice">{ADVICE[advice]}</p>
+    <p class="advice" role="status" data-testid="camera-advice">{t(ADVICE[advice])}</p>
   {/if}
   {#if !started}
     <div class="overlay">
       {#if error}<p>{error}</p>{/if}
-      {#if fileProgress?.ended}<p>Reached the end of {fileProgress.name}.</p>{/if}
-      {#if active}<button class="primary" onclick={start}>Start camera</button>{/if}
+      {#if fileProgress?.ended}<p>{t("camera.reachedEnd", { name: fileProgress.name })}</p>{/if}
+      {#if active}<button class="primary" onclick={start}>{t("camera.start")}</button>{/if}
     </div>
   {/if}
 </div>
+{#if insecure}
+  <p class="card small" data-testid="camera-insecure">{t("camera.insecureHint")}</p>
+{/if}
 <div class="row spread small muted">
   <span>
     {#if fileProgress && !fileProgress.ended}
       {fileProgress.name}: {fileProgress.at.toFixed(1)} / {fileProgress.duration.toFixed(1)} s ·
     {/if}
-    {#if stats}{onScreen ? "screen " : ""}{stats.width}×{stats.height} · {stats.engine === "native" ? "built-in detector" : "ZXing"} ·
-      {stats.codes} codes{stats.colored ? " · color" : ""}{/if}
+    {#if stats}{onScreen ? t("camera.screenPrefix") : ""}{t("camera.info", {
+        size: t("camera.size", { width: stats.width, height: stats.height }),
+        engine: stats.engine === "native" ? t("camera.engine.native") : t("camera.engine.zxing"),
+        codes: t("camera.codes", { n: stats.codes }),
+        color: stats.colored ? t("camera.color") : "",
+      })}{/if}
     {#if stats && showStats}
       <span data-testid="scan-stats">
-        · {stats.rate.toFixed(0)} reads/s · {stats.msWithCodes.toFixed(0)} ms with codes, {stats.msWithout.toFixed(0)} ms without
+        {t("camera.stats", {
+          rate: stats.rate.toFixed(0),
+          withCodes: stats.msWithCodes.toFixed(0),
+          without: stats.msWithout.toFixed(0),
+        })}
       </span>
     {/if}
   </span>
   <span class="row">
     {#if cameras.length > 1 && !fileProgress && !onScreen}
-      <select class="picker" bind:value={cameraId} onchange={start} aria-label="Camera">
-        <option value="">Default camera</option>
+      <select class="picker" bind:value={cameraId} onchange={start} aria-label={t("camera.label")}>
+        <option value="">{t("camera.default")}</option>
         {#each cameras as c (c.deviceId)}
-          <option value={c.deviceId}>{c.label || "Camera"}</option>
+          <option value={c.deviceId}>{c.label || t("camera.camera")}</option>
         {/each}
       </select>
     {/if}
     {#if screenOffered && active}
-      <button class="file" onclick={onScreen ? start : useScreen}>{onScreen ? "Use the camera" : "Use the screen"}</button>
+      <button class="file" onclick={onScreen ? start : useScreen}>{onScreen ? t("camera.useCamera") : t("camera.useScreen")}</button>
     {/if}
     {#if allowFile && active}
       <label class="button file">
-        Use a video file
+        {t("camera.useVideo")}
         <input type="file" accept="video/*" hidden data-testid="video-file" onchange={(e) => scanFile(e.currentTarget.files?.[0])} />
       </label>
     {/if}
@@ -203,10 +228,7 @@
 </div>
 
 {#if onScreen}
-  <p class="small muted">
-    A captured screen is read pixel for pixel: on the sender, choose “Fill the screen” for the codes and a higher speed —
-    one code at a time is as slow here as with a camera.
-  </p>
+  <p class="small muted">{t("camera.screenNote")}</p>
 {/if}
 
 <style>

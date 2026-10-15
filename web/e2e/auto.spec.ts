@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import crypto from "node:crypto";
 import { broadcast, cameraFrom } from "./bridge";
+import { showSendOptions } from "./sections";
 import { enablePreview } from "./video";
 
 // The sender and the receiver see each other live (see bridge.ts), so the
@@ -11,11 +12,12 @@ test("automatic speed: the sender shows more codes once the feedback says they a
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
     const sender = await context.newPage();
     await cameraFrom(sender, "to-sender");
     await enablePreview(sender, /Two-way transfer/, /Automatic speed/);
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     // More than one code at a time would carry in the time the test takes.
     const data = crypto.randomBytes(Number(process.env.QRSEND_AUTO_KB ?? 300) * 1000);
     await sender.locator('input[type="file"]').first().setInputFiles({ name: "auto.bin", mimeType: "application/octet-stream", buffer: data });
@@ -78,12 +80,13 @@ for (const [color, name] of [
       args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
     });
     try {
-      const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
+      const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
       const sender = await context.newPage();
       await cameraFrom(sender, "to-sender");
       // An offer to connect makes notices and offers frequent, as it was when this was found.
       await enablePreview(sender, /Two-way transfer/, /Color codes/, /Local network boost/);
       await sender.goto("./#/send");
+      await showSendOptions(sender);
       await sender
         .locator('input[type="file"]')
         .first()
@@ -123,11 +126,12 @@ test("a receiver that turns up late still gets the file list and the offer soon"
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
     const sender = await context.newPage();
     await cameraFrom(sender, "to-sender");
     await enablePreview(sender, /Local network boost/);
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     // Many files make a long file list: it takes dozens of codes, as that of a very large file does.
     const files = Array.from({ length: 240 }, (_, i) => ({
       name: `photo-${String(i).padStart(4, "0")}-${crypto.randomBytes(6).toString("hex")}.jpg`,
@@ -168,11 +172,12 @@ test("codes shown to the other device: large, placeable, full screen", async ({ 
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1280, height: 760 } });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1280, height: 760 } });
     const sender = await context.newPage();
     await cameraFrom(sender, "to-sender");
     await enablePreview(sender, /Local network boost/);
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     await sender
       .locator('input[type="file"]')
       .first()
@@ -242,11 +247,12 @@ for (const [what, camera, note, colors] of [
       args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
     });
     try {
-      const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
+      const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
       const sender = await context.newPage();
       await cameraFrom(sender, "to-sender");
       await enablePreview(sender, /Two-way transfer/, /Color codes/);
       await sender.goto("./#/send");
+      await showSendOptions(sender);
       // Enough to still be going when the colors change.
       const data = crypto.randomBytes(40_000);
       await sender.locator('input[type="file"]').first().setInputFiles({ name: "colors.bin", mimeType: "application/octet-stream", buffer: data });
@@ -283,11 +289,12 @@ test("color codes: a camera that reads every color keeps them", async ({ playwri
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
     const sender = await context.newPage();
     await cameraFrom(sender, "to-sender");
     await enablePreview(sender, /Two-way transfer/, /Color codes/);
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     const data = crypto.randomBytes(60_000);
     await sender.locator('input[type="file"]').first().setInputFiles({ name: "colors.bin", mimeType: "application/octet-stream", buffer: data });
     await sender.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();
@@ -321,11 +328,12 @@ test("color codes: a camera that reads nothing in them gets plain codes", async 
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
     const sender = await context.newPage();
     await cameraFrom(sender, "to-sender");
     await enablePreview(sender, /Two-way transfer/, /Color codes/);
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     const data = crypto.randomBytes(60_000);
     await sender.locator('input[type="file"]').first().setInputFiles({ name: "blur.bin", mimeType: "application/octet-stream", buffer: data });
     await sender.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();
@@ -359,10 +367,11 @@ test("color codes: without feedback, the receiver says that its camera does not 
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
     const sender = await context.newPage();
     await enablePreview(sender, /Color codes/);
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     const data = crypto.randomBytes(200_000);
     await sender.locator('input[type="file"]').first().setInputFiles({ name: "one-way.bin", mimeType: "application/octet-stream", buffer: data });
     await sender.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();

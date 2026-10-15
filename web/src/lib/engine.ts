@@ -2,8 +2,10 @@
 // state, storage and extraction all run there, off the UI thread).
 import EngineWorker from "./engine.worker?worker";
 import type { EngineApi, EngineEvent } from "./engine-types";
+import { locale } from "./i18n.svelte";
+import { tw } from "./i18n/index";
 import { log } from "./log";
-import { RELOAD_HINT, recoverFromLoadFailure } from "./update";
+import { recoverFromLoadFailure } from "./update";
 
 /** Errors that mean a file of the app could not be fetched (rather than something about the transfer). */
 const LOAD_FAILURE = /failed to fetch|fetching|importing a module|load failed|networkerror|engine could not be started/i;
@@ -11,7 +13,7 @@ const LOAD_FAILURE = /failed to fetch|fetching|importing a module|load failed|ne
 /** If a new version went live, reloads into it; otherwise explains what to do. */
 async function loadFailure(e: Error): Promise<Error> {
   await recoverFromLoadFailure();
-  return new Error(`A part of the app could not be loaded (${e.message}). ${RELOAD_HINT}`);
+  return new Error(tw("err.loadFailed", { error: e.message, hint: tw("err.reloadHint") }));
 }
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
@@ -50,7 +52,7 @@ function start(): Worker {
     log("engine", "worker error", { message: (e.message || "").slice(0, 200) });
     const waiting = [...pending.values()];
     pending.clear();
-    loadFailure(new Error(e.message || "the background engine could not be started")).then((err) =>
+    loadFailure(new Error(e.message || tw("err.engineStart"))).then((err) =>
       waiting.forEach((p) => p.reject(err)),
     );
   };
@@ -64,7 +66,8 @@ function call(method: string, args: unknown[]): Promise<unknown> {
     pending.set(id, { resolve, reject });
     // Binary messages (from a network connection) are handed over, not copied.
     const buffers = args.flatMap((a) => (Array.isArray(a) ? a : [a])).filter((a) => a instanceof ArrayBuffer);
-    worker!.postMessage({ id, method, args }, buffers);
+    // The worker answers in the language the page is showing.
+    worker!.postMessage({ id, method, args, locale: locale() }, buffers);
   });
 }
 

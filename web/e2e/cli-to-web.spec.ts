@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { blank, writeY4m } from "./video";
 import { execFileSync } from "node:child_process";
+import { showReceiveOptions } from "./sections";
 import {
   FAKE_TEXT,
   WORK,
@@ -34,7 +35,7 @@ async function withCamera(
   if (video) args.push(`--use-file-for-fake-video-capture=${video}`);
   const browser = await playwright.chromium.launch({ args });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], acceptDownloads: true });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], acceptDownloads: true });
     await run(await context.newPage(), browser);
   } finally {
     await browser.close();
@@ -231,6 +232,7 @@ test("CLI → web: forward secrecy with the browser's one-time key", async ({ pl
   await withCamera({ playwright, baseURL }, video, async (page) => {
     await adoptIdentity(page);
     await page.goto("./#/receive");
+    await showReceiveOptions(page);
     await page.getByTestId("one-time-show").click();
     // Three or four codes, turning; and the same as a line of text.
     await expect(page.getByTestId("one-time-code")).toHaveAttribute("data-parts", /^[34]$/);
@@ -305,7 +307,7 @@ test("the diagnostic log tells how a transfer went, not what was in it", async (
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${filesVideo}`],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera", "clipboard-read", "clipboard-write"] });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera", "clipboard-read", "clipboard-write"] });
     const page = await context.newPage();
     await page.goto("./#/receive");
     await expect(page.getByTestId("received-file")).toHaveText(["notes/a.txt", "notes/b.md"], { timeout: 60_000 });

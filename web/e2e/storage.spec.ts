@@ -177,7 +177,7 @@ test("a transfer that stopped halfway is deleted with all that was kept of it", 
   cli(["send", "--plain", "in/multi", "--seg-shift", "12", "--density", "low", "--scale", "4", "--grid", "2", "--export-video", video, "--frames", "18"]);
   const browser = await playwright.chromium.launch({ channel: test.info().project.use.channel, args: fakeCamera(video) });
   try {
-    const page = await (await browser.newContext({ baseURL, permissions: ["camera"] })).newPage();
+    const page = await (await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"] })).newPage();
     await page.goto("./#/receive");
     await expect(page.getByTestId("remaining")).toBeVisible({ timeout: 60_000 });
     // Until the camera has shown all there is, and it is written down.

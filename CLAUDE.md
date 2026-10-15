@@ -9,7 +9,7 @@ QR コードのストリームでテキスト・ファイル・フォルダを�
 
 ## ユーザーについて
 
-- やり取りは日本語。docs も日本語。**アプリの UI・CLI のメッセージ・README は英語のみ**。英語は**アメリカ式の綴り**（color、behavior、center、recognize、toward。コメントや識別子も同じ）。
+- やり取りは日本語。docs も日本語。**CLI のメッセージ・README は英語のみ**。**Web の UI は英語と簡体字中国語**（原本は英語。既定はブラウザの言語に従い、フッターの「Language」で選べる。選択は localStorage に残る）。英語は**アメリカ式の綴り**（color、behavior、center、recognize、toward。コメントや識別子も同じ）。
 - Rust 好き。Web フロントエンドには詳しくないので、Web 側の判断は具体例つきで説明する。
 - 方針として決まっていること: 大容量優先（時間がかかるのは可、圧縮は手を抜かない）、暗号化は公開鍵方式（age ＋ 送信者署名、Trusted devices）、UI フレームワークは Svelte 5。
 - 目指す理想形（ユーザーの言葉）: 一方的に送るだけでなく、転送前・転送中に受信側から必要な情報（密度・サイズ・位置・ピント・カメラ性能など）を送り返して自動調節する。QR 以外も含む複数の通信手段を同時に使い、最速の組み合わせを選ぶ。配置は正方形に限らない。設計変更のときは、逆方向チャネルと複数トランスポートの余地を塞がないこと。
@@ -53,7 +53,7 @@ web/                 Svelte 5 + Vite + TS の PWA
   src/lib/keys.ts           デバイス ID。WebCrypto の non-extractable 鍵（X25519 / Ed25519）。非対応ブラウザは legacy（wasm 内の鍵）。旧形式（文字列）は初回に自動移行
   src/lib/                  core.ts（wasm 読み込み）/ db.ts（IndexedDB: 鍵・信頼デバイス・セッション一覧）/ scanner.ts + scan.worker.ts（BarcodeDetector → zxing-wasm、カメラと動画ファイル）/ save.ts + zip.ts（ディスクから直接保存、ZIP64 対応の無圧縮 ZIP）/ qrdraw.ts
   src/lib/guide.ts          受信カメラの持ち方の案内（preview「Camera guidance」）。純粋なロジックで、e2e/guide.spec.ts が Node 上で直接テストする
-  src/views/                Home / Send(+Player) / Receive(+Camera, Result) / Devices / Inbox / Storage / Preview（Feature preview）
+  src/views/                Home / Send(+Player) / Receive(+Camera, Result) / Devices / Inbox / Storage / Preview（Feature preview）。ページの骨格（ブランド・ナビ・フッター）は App.svelte。ナビは**左のサイドバー**にまとめる（幅 220px）。上に送信・受信の 2 つだけを置き、残り（受信箱・デバイス・機能プレビュー・ストレージ・ログをコピー・言語）は**下端に寄せる**（`margin-top: auto`、コードを画面に出している間はそちらを見ないため）。720px 以下では従来どおり上端の横並びに戻り、下端の組は 2 行目に回る
   e2e/                      Playwright。CLI が書いた Y4M を Chrome の仮想カメラに流す相互運用テスト（暗号化・多セグメント・ZIP を含む）。bridge.ts は 2 つのページを「互いのカメラ」として生でつなぐ（BroadcastChannel で画像を送り、getUserMedia を canvas.captureStream に差し替える）。相手の反応を見て変わる機能（自動調節、案内）はこれで試す
 npm/                 npm 配布用: assemble.py（機種別パッケージの対応表）と launcher.js
 fuzz/                cargo-fuzz のターゲット（frame / codes / meta / payload / receiver / sound。他人から届くものを読む所すべて）と seeds/（正しい入力を書き出す種の生成器）。メインのワークスペースには入れていない（nightly が要る）
@@ -117,7 +117,12 @@ qrsend recv --images /tmp/q/f -o /tmp/q/out
 - QR は `qr::render` が常に単一の英数字セグメントで符号化する（汎用の最適化器だと固定バージョンで容量オーバーする実例があった）。容量は `QrParams::symbol_size()` で決まる。
 - 受信側は frame の CRC → セッション整合 → RaptorQ → セグメント BLAKE3（manifest 到着後）→ 全体 BLAKE3 → ファイル BLAKE3 の順に検証する。manifest 到着前のセグメントは `unverified` として保存し、後で検証する。
 - `recv` は未完了で終わると終了コード 2 と resume code を出す。
-- **作りかけの機能は Feature preview に置く**（ユーザーの方針: 基本は従来の方式。新機能は送信側が `#/preview` で個別にオンにする）。定義は `web/src/lib/prefs.ts` の `PREVIEW_FEATURES`、保存先は localStorage の `qrsend.preview.<id>`。オフのときは画面も送る内容も従来と同じにする。受信側には設定を作らず、送信側からの合図で自動的に従う形にする。
+- **作りかけの機能は Feature preview に置く**（ユーザーの方針: 基本は従来の方式。新機能は送信側が `#/preview` で個別にオンにする）。定義は `web/src/lib/prefs.ts` の `PREVIEW_FEATURES`（題名・説明・手順は文言そのものではなく訳の鍵を持つ）、保存先は localStorage の `qrsend.preview.<id>`。オフのときは画面も送る内容も従来と同じにする。受信側には設定を作らず、送信側からの合図で自動的に従う形にする。
+- **Web の多言語対応（英語・簡体字中国語）**: 文言は `web/src/lib/i18n/en.ts` が唯一の原本。`zh-CN.ts` はその型（`Messages`）で縛ってあるので、抜けも余りも `svelte-check` が落とす。プレースホルダは `{name}`。文中にリンクや `<code>` が挟まる文は `.before` / `.after` に分け、リンク文言は別の鍵にする（HTML を組み立てない）。複数形は `.one` / `.other` を呼び分ける。
+  - ページ側は `web/src/lib/i18n.svelte.ts` の `t()`（Svelte の runes。言語を変えると `t()` を使う画面が描き直される）と `setLocale()`。`<html lang>` も合わせる。Worker 側は `web/src/lib/i18n/index.ts` の `tw()` で、ページが RPC のたびに locale を渡す（`engine.ts` → `engine.worker.ts` の `setActiveLocale`）。素のモジュール（`devices.ts` / `lan.ts` / `scanner.ts`）が出すメッセージは `tw()` を使う（`setLocale` が同期させる）。
+  - 訳さないもの: コア（Rust/WASM）が出す summary・notice・一部のエラー、`format.ts` の単位、診断ログの中身、商標表示、コマンド名（`qrsend …`）。**コアの文言を訳す必要が出たら、コアが鍵を返してページが訳す形にする**（勝手に英語を直書きしない）。
+  - e2e は英語の文言を前提にしている。`playwright.config.ts` の `use.locale` と、テストが自分で開く `newContext` の `locale: "en-US"` で固定してある（OS の言語に引きずられないように）。新しい e2e を足すときも `newContext` に `locale` を付ける。
+- **送信ページの「誰が読めるか」「表示」は畳んである**（`<details class="card option">`、`data-testid="who-can-read"` / `"display"`）。受信ページの「前向きの秘匿性（ワンタイムキー）」も同じ（`"forward-secrecy"`。鍵を表示すると自動で開く）。既定は閉。summary には見出しと今の状態（暗号化の宛先数か「未暗号化」、選んだ密度、鍵を表示済みか）を出し、隠れている内容が不意打ちにならないようにする。`option` の見た目は `web/src/app.css` に 1 か所だけ置いてある。**中身（宛先のチェック、密度、速度、画面のコード数、ワンタイムキー）に触る e2e は、先に `e2e/sections.ts` の `showSendOptions(page)` / `showReceiveOptions(page)` で開く**（人が見出しを押すのと同じ）。
 - 経路が増えても受け皿は 1 つ: フレームは噴水符号なので、どの経路から来たフレームも同じ `recvPush` に入れればよい。送信側は 1 つの生成器（SendSession / FrameStream）から各経路に別々のフレームを配る。新しい経路を足すときはこの形を崩さない。
 - ローカルネットワーク（preview「Local network boost」、PROTOCOL §12・§13、`web/src/lib/lan.ts`）: 送信側が WebRTC の offer をリンクコードとしてストリームに混ぜ、受信側は確認なしで answer を QR で表示し（ユーザーの判断: LAN は許可を待たなくてよい。音は毎回明示的な許可が必要）、送信側のカメラがそれを読んで接続する（STUN なし、ホスト候補のみ）。RTCPeerConnection は Worker に無いのでページ側で持つ。画面は止めず、`sendTextChannelUp(true)` で末尾から 1 セグメントずつに切り替える。
   - 0.1.3 の方式: 接続上は **バイナリのレコード**（Base45 にしない。受信側が `B1` と名乗らなければ従来のテキスト）で、**噴水符号を使わずソースシンボルを 1 回ずつ**送る（`engine.sendLink` → wasm の `SendSession.nextLink` → core の `DirectSender`）。全部送ったら黙ってフィードバックを待ち、「送った分を全部取り込んだうえで欠けている」と分かったセグメントにだけ修復シンボルを足す（`A<n>` と送信済み数の比較。`applyFeedback(text, linkTaken)`）。受信側はメッセージ（ArrayBuffer）をそのまま Worker に渡し（転送、コピーなし）、`Receive.pushPacked` がまとめて処理する。

@@ -3,6 +3,7 @@
   // offer to connect, feedback): as large as the screen allows, at the edge
   // where the other camera is most likely looking, and full screen on a tap.
   import { onMount, type Snippet } from "svelte";
+  import { t } from "../lib/i18n.svelte";
   import { log } from "../lib/log";
 
   let {
@@ -42,14 +43,14 @@
 </script>
 
 <div class="showcase {edge}" class:full bind:this={box}>
-  <button class="code" onclick={toggle} aria-label={full ? "Leave full screen" : "Show this code full screen"}>
+  <button class="code" onclick={toggle} aria-label={full ? t("showcase.leaveFull") : t("showcase.showFull")}>
     <img {src} {alt} data-testid={testid} data-code={code} />
   </button>
   <div class="about stack">
     {@render children()}
     <div class="row">
-      <button onclick={toggle}>{full ? "Close" : "Full screen"}</button>
-      <button onclick={onmove} title="Where the other device's camera sees it best">Move to the other end</button>
+      <button onclick={toggle}>{full ? t("showcase.close") : t("showcase.full")}</button>
+      <button onclick={onmove} title={t("showcase.moveTitle")}>{t("showcase.move")}</button>
     </div>
   </div>
 </div>

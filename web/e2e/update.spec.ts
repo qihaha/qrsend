@@ -10,7 +10,7 @@ test("a page left behind by a new version reloads into it", async ({ playwright,
   const browser = await playwright.chromium.launch({ args: fakeCamera(textVideo) });
   try {
     // (Without a service worker, so that the test sees every request.)
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], serviceWorkers: "block" });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], serviceWorkers: "block" });
     const page = await context.newPage();
     await page.goto("./#/devices");
     await page.evaluate(() => ((window as unknown as { openedBefore?: boolean }).openedBefore = true));
@@ -37,7 +37,7 @@ test("a page left behind by a new version reloads into it", async ({ playwright,
 test("a network hiccup while loading the engine is retried without reloading", async ({ playwright, baseURL }) => {
   const browser = await playwright.chromium.launch({ args: fakeCamera(textVideo) });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], serviceWorkers: "block" });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], serviceWorkers: "block" });
     const page = await context.newPage();
     await page.goto("./#/devices");
     await page.evaluate(() => ((window as unknown as { openedBefore?: boolean }).openedBefore = true));
@@ -55,7 +55,7 @@ test("a network hiccup while loading the engine is retried without reloading", a
 test("when the engine cannot be loaded at all, the page says what to do", async ({ playwright, baseURL }) => {
   const browser = await playwright.chromium.launch({ args: fakeCamera(textVideo) });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], serviceWorkers: "block" });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], serviceWorkers: "block" });
     const page = await context.newPage();
     await page.goto("./#/");
     await page.route(/qrsend_wasm.*\.wasm/, (route) => route.fulfill({ status: 404, body: "gone" }));

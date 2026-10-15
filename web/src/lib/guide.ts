@@ -27,15 +27,15 @@ export interface Look {
 export type Advice = "closer" | "back" | "fewer" | "blurred" | "lost";
 
 export const ADVICE: Record<Advice, string> = {
-  closer: "Move closer: the codes are small in the picture.",
-  back: "Move back a little: the codes reach the edge of the picture.",
-  fewer: "The codes are very small for this camera. Fewer codes at once on the sender would read better.",
+  closer: "guide.closer",
+  back: "guide.back",
+  fewer: "guide.fewer",
   // Nothing is read and the picture has little detail: blurred, or pointing
   // somewhere else (a wall has little detail too). The picture alone cannot
   // tell which, so the advice names both.
-  blurred: "Cannot read the codes: they are out of the picture, or it is blurred. Aim at them and hold still.",
+  blurred: "guide.blurred",
   // Nothing is read though the picture is sharp.
-  lost: "Cannot read the codes. Check that they are fully in the picture.",
+  lost: "guide.lost",
 };
 
 // Characters a code holds at most, by version (1–40), at the lowest error

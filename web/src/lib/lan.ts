@@ -9,6 +9,7 @@
 // else: if it never comes up or breaks, the screen and the camera carry on.
 import { linkCertificateFingerprint, linkParse, linkSplit, ready } from "./core";
 import { addressKind, onOneNetwork, pathBetween, type Path } from "./addresses";
+import { tw } from "./i18n/index";
 import { log } from "./log";
 
 /** What kinds of addresses a description holds (the addresses themselves are nobody's business). */
@@ -174,7 +175,7 @@ function pack(d: Description): Uint8Array {
 function unpack(bytes: Uint8Array): Description {
   let at = 0;
   const take = (n: number) => {
-    if (at + n > bytes.length) throw new Error("the connection offer is damaged");
+    if (at + n > bytes.length) throw new Error(tw("err.lan.offerDamaged"));
     at += n;
     return bytes.subarray(at - n, at);
   };
@@ -191,7 +192,7 @@ function unpack(bytes: Uint8Array): Description {
   // Only what an SDP line may hold: these strings end up in one.
   const plain = /^[A-Za-z0-9+/=._:-]+$/;
   if (![ufrag, pwd, ...candidates.map((c) => c.address)].every((s) => plain.test(s))) {
-    throw new Error("the connection offer is damaged");
+    throw new Error(tw("err.lan.offerDamaged"));
   }
   // (Anything after the flags belongs to a later revision.)
   return { ufrag, pwd, fingerprint, candidates, flags: at < bytes.length ? bytes[at] : 0 };
@@ -253,9 +254,9 @@ async function described(pc: RTCPeerConnection, flags = 0): Promise<Uint8Array> 
     });
   }
   const d = parseSdp(pc.localDescription?.sdp ?? "");
-  if (!d.ufrag || d.fingerprint.length !== 32) throw new Error("this browser gave no usable connection details");
+  if (!d.ufrag || d.fingerprint.length !== 32) throw new Error(tw("err.lan.noDetails"));
   log("link", "own description ready", { addresses: kinds(d.candidates), lookedFor: pc.iceGatheringState });
-  if (d.candidates.length === 0) throw new Error("no local network address");
+  if (d.candidates.length === 0) throw new Error(tw("err.lan.noAddress"));
   return pack({ ...d, flags });
 }
 
@@ -858,7 +859,7 @@ export class LanReceiver {
     const reachable = onOneNetwork(theirs, mine.candidates);
     const told = onOneNetwork(mine.candidates, theirs);
     log("link", "the sender connects within one network only", { theirs: kinds(reachable), own: kinds(told) });
-    if (reachable.length === 0 || told.length === 0) throw new Error("the sender connects only on its own network, and this device is not on it");
+    if (reachable.length === 0 || told.length === 0) throw new Error(tw("err.lan.notOnNetwork"));
     for (const [i, c] of reachable.entries()) {
       await pc.addIceCandidate({ candidate: `candidate:${i + 1} 1 udp ${2122260223 - i} ${c.address} ${c.port} typ host generation 0`, sdpMid: "0", sdpMLineIndex: 0 });
     }
@@ -893,7 +894,7 @@ export class LanReceiver {
     await this.take(pc, description, false, (sdp) => {
       const changed = sdp.replace(/a=ice-ufrag:.*/g, `a=ice-ufrag:${ufrag}`).replace(/a=ice-pwd:.*/g, `a=ice-pwd:${pwd}`);
       own = parseSdp(changed).fingerprint;
-      if (own.length !== 32) throw new Error("this browser gave no usable connection details");
+      if (own.length !== 32) throw new Error(tw("err.lan.noDetails"));
       return changed;
     });
     this.proof = PROOF + hex(await sha256("qrsend open link\n", new Uint8Array([...key, ...own])));

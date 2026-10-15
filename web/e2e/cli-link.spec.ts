@@ -50,7 +50,7 @@ for (const { title, name, megabytes: size, late } of cases) test(title, async ({
     await new Promise((resolve) => setTimeout(resolve, late));
     const browser = await playwright.chromium.launch({ args: [...fakeCamera(video), ...loopback] });
     try {
-      const context = await browser.newContext({ baseURL, permissions: ["camera"], acceptDownloads: true });
+      const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], acceptDownloads: true });
       const page = await context.newPage();
       await page.goto("./#/receive");
       const since = Date.now();
@@ -106,7 +106,7 @@ test("CLI → web: a sender that cannot be reached is said to be so", async ({ p
     sender.kill("SIGSTOP");
     const browser = await playwright.chromium.launch({ args: [...fakeCamera(video), ...loopback] });
     try {
-      const context = await browser.newContext({ baseURL, permissions: ["camera"] });
+      const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"] });
       const page = await context.newPage();
       await page.goto("./#/receive");
       await expect(page.getByTestId("open-offer-unreached")).toContainText("could not be reached", { timeout: 60_000 });

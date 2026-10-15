@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { WORK } from "./fixtures";
+import { showSendOptions } from "./sections";
 import { blank, captureImage, capturePlayer, enablePreview, fakeCamera as camera, writeY4m } from "./video";
 
 // The whole loop between two browsers: the sender's codes reach the receiver
@@ -10,6 +11,7 @@ import { blank, captureImage, capturePlayer, enablePreview, fakeCamera as camera
 
 test("without the preview feature nothing changes: no camera on the sender, no feedback on the receiver", async ({ page }) => {
   await page.goto("./#/send");
+  await showSendOptions(page);
   await page.getByRole("tab", { name: "Text" }).click();
   await page.getByPlaceholder("Paste or type anything…").fill("plain");
   await page.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();
@@ -28,9 +30,10 @@ test("two-way: the sender stops once the receiver's feedback says everything arr
   let receiverBrowser: Awaited<ReturnType<typeof playwright.chromium.launch>> | undefined;
   try {
     // Two-way transfer is a preview feature, turned on by the sender.
-    const sender = await (await senderBrowser.newContext({ baseURL, permissions: ["camera"] })).newPage();
+    const sender = await (await senderBrowser.newContext({ locale: "en-US", baseURL, permissions: ["camera"] })).newPage();
     await enablePreview(sender, /Two-way transfer/);
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     await expect(sender.getByText("Two-way transfer is on")).toBeVisible();
     await sender.getByRole("tab", { name: "Text" }).click();
     await sender.getByPlaceholder("Paste or type anything…").fill(message);
@@ -48,7 +51,7 @@ test("two-way: the sender stops once the receiver's feedback says everything arr
 
     // The receiver needs no setting: asked by the notice, it answers with a feedback code.
     receiverBrowser = await playwright.chromium.launch({ args: camera(codesVideo) });
-    const context = await receiverBrowser.newContext({ baseURL, permissions: ["camera"] });
+    const context = await receiverBrowser.newContext({ locale: "en-US", baseURL, permissions: ["camera"] });
     const receiver = await context.newPage();
     await receiver.goto("./#/receive");
     await expect(receiver.getByTestId("received-text")).toHaveText(message, { timeout: 60_000 });
@@ -98,9 +101,10 @@ test("feedback by sound: the receiver's chirps reach the sender's microphone", a
   const senderBrowser = await playwright.chromium.launch({ args: microphone });
   let receiverBrowser: Awaited<ReturnType<typeof playwright.chromium.launch>> | undefined;
   try {
-    const sender = await (await senderBrowser.newContext({ baseURL, permissions: ["microphone"] })).newPage();
+    const sender = await (await senderBrowser.newContext({ locale: "en-US", baseURL, permissions: ["microphone"] })).newPage();
     await enablePreview(sender, /Feedback by sound/);
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     await sender.getByRole("tab", { name: "Text" }).click();
     await sender.getByPlaceholder("Paste or type anything…").fill(message);
     await sender.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();
@@ -116,7 +120,7 @@ test("feedback by sound: the receiver's chirps reach the sender's microphone", a
     // The receiver is asked before it makes a sound, then answers with the feedback code as chirps.
     receiverBrowser = await playwright.chromium.launch({ args: camera(codesVideo) });
     // (The page's content security policy keeps scripts from reading the sound back; the test may.)
-    const receiver = await (await receiverBrowser.newContext({ baseURL, permissions: ["camera"], bypassCSP: true })).newPage();
+    const receiver = await (await receiverBrowser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], bypassCSP: true })).newPage();
     await receiver.goto("./#/receive");
     await expect(receiver.getByTestId("received-text")).toHaveText(message, { timeout: 60_000 });
     await expect(receiver.getByTestId("feedback-sound")).toHaveAttribute("data-code", "");
@@ -150,10 +154,11 @@ test("two-way on a phone: the codes keep their size when the camera picture take
   writeY4m(wall, [blank()]);
   const browser = await playwright.chromium.launch({ args: camera(wall) });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 430, height: 873 }, deviceScaleFactor: 3 });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 430, height: 873 }, deviceScaleFactor: 3 });
     const page = await context.newPage();
     await enablePreview(page, /Two-way transfer/, /Automatic speed/, /Local network boost/, /Show measurements/);
     await page.goto("./#/send");
+    await showSendOptions(page);
     await page.getByRole("tab", { name: "Text" }).click();
     await page.getByPlaceholder("Paste or type anything…").fill("hello");
     await page.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();

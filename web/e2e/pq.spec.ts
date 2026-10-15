@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { WORK, cli, cliBoth, hasCli } from "./fixtures";
+import { showSendOptions } from "./sections";
 import { captureImage, fakeCamera, writeY4m, type Picture } from "./video";
 
 test.skip(!hasCli, "qrsend CLI binary not built");
@@ -71,7 +72,7 @@ test("an ID with post-quantum keys is shown as several codes, and read from them
   const shows = await playwright.chromium.launch();
   const reads = await playwright.chromium.launch({ args: fakeCamera(video) });
   try {
-    const first = await (await shows.newContext({ baseURL })).newPage();
+    const first = await (await shows.newContext({ locale: "en-US", baseURL })).newPage();
     const mine = await identity(first, "first browser");
     // All four keys: a long ID, a fingerprint of five groups, several codes
     // that turn by themselves until one is held.
@@ -107,7 +108,7 @@ test("an ID with post-quantum keys is shown as several codes, and read from them
     // one of them late: it says how far it is, then shows the fingerprint.
     const late = [...pictures.slice(1).reverse(), ...pictures.slice(1), pictures[0]];
     writeY4m(video, late.flatMap((p) => [p, p, p]), 6);
-    const second = await (await reads.newContext({ baseURL, permissions: ["camera"] })).newPage();
+    const second = await (await reads.newContext({ locale: "en-US", baseURL, permissions: ["camera"] })).newPage();
     await second.goto("./#/devices");
     await second.getByRole("button", { name: "Scan its QR code" }).click();
     await expect(second.getByTestId("id-scan-progress")).toContainText(`of ${parts} codes`, { timeout: 30_000 });
@@ -136,7 +137,7 @@ test("an ID with post-quantum keys is shown as several codes, and read from them
     }
     expect(theirs.length).toBeGreaterThanOrEqual(8);
     writeY4m(video, theirs.flatMap((p) => [p, p, p]), 6);
-    const third = await (await reads.newContext({ baseURL, permissions: ["camera"] })).newPage();
+    const third = await (await reads.newContext({ locale: "en-US", baseURL, permissions: ["camera"] })).newPage();
     await third.goto("./#/devices");
     await third.getByRole("button", { name: "Scan its QR code" }).click();
     await expect(third.locator(".confirm .fpr")).toHaveText(cliFingerprint, { timeout: 60_000 });
@@ -170,6 +171,7 @@ test("a device trusted with its older keys takes the new ones into the same reco
   await expect(page.locator(".list li").getByText("older keys only")).toBeVisible();
   await expect(page.getByTestId("older-devices-warning")).toBeVisible();
   await page.goto("./#/send");
+  await showSendOptions(page);
   await page.getByRole("tab", { name: "Text" }).click();
   await page.getByPlaceholder("Paste or type anything…").fill("for the older keys");
   await expect(page.getByTestId("older-keys-warning")).toHaveCount(0);
@@ -186,6 +188,7 @@ test("a device trusted with its older keys takes the new ones into the same reco
   await expect(page.locator(".list li")).toHaveCount(1);
   await expect(page.locator(".list li").getByText("post-quantum")).toBeVisible();
   await page.goto("./#/send");
+  await showSendOptions(page);
   await page.getByRole("tab", { name: "Text" }).click();
   await page.getByPlaceholder("Paste or type anything…").fill("for the new keys");
   await page.getByRole("checkbox", { name: /pq-old/ }).check();

@@ -6,6 +6,7 @@
   import { bytes, duration, RateMeter } from "../lib/format";
   import { colorsWorthShowing, parseDeviceId, ready, verifyDeviceSignature } from "../lib/core";
   import { rememberLink, trustedDevices } from "../lib/devices";
+  import { t } from "../lib/i18n.svelte";
   import { KIND_SEEDED_OFFER, LINK_PREFIX, LanSender, canConnect, fingerprintHex, introductionMessage, type LinkState } from "../lib/lan";
   import { log, logEvery } from "../lib/log";
   import { featureChoice, featureOn } from "../lib/prefs";
@@ -149,7 +150,7 @@
     linkSteps[step] = (performance.now() - began) / 1000;
     log("tx", `connection: ${step}`, { sinceStart: linkSteps[step] });
   }
-  const afterLink = (at: number | undefined) => (at === undefined ? "not yet" : `after ${at.toFixed(1)} s`);
+  const afterLink = (at: number | undefined) => (at === undefined ? t("player.notYet") : t("player.after", { s: at.toFixed(1) }));
   let linkStats = $state<LanSender["measurements"] | undefined>();
   const percent = (share: number) => `${Math.round(share * 100)}%`;
   let ear: Ear | undefined;
@@ -368,13 +369,14 @@
   // one of several it takes for the same. With fewer than two left, plain
   // codes are read better.
   const COLOR_NAMES = ["red", "green", "blue"];
+  const COLOR_KEYS = ["player.color.red", "player.color.green", "player.color.blue"];
   const COLOR_REPORTS = 4;
   /** After a change, what the receiver says is about the old colors for a while. */
   const COLOR_SETTLE_MS = 3000;
   let colorsProposed = 0;
   let colorsAgreed = 0;
   let colorsChangedAt = 0;
-  let colorsNote = $state("");
+  let colorsNote = $state<{ key: string; params?: Record<string, string | number> } | undefined>(undefined);
   // Feedback says which colors a camera tells apart only if the camera reads
   // something. One that reads nothing while colors are shown (three codes on
   // top of each other, to a camera that sees them as one) never gets as far
@@ -399,18 +401,18 @@
     if (!colorsHeld) {
       if (heardAgo > COLOR_SILENCE_MS) {
         colorsHeld = true;
-        colorsNote = "plain codes until the receiver is heard";
+        colorsNote = { key: "player.colorNote.plain" };
         log("tx", "no feedback while colors are shown: plain codes until there is");
         tune();
       } else if (report && !report.complete && heardAgo < 2000 && now - Math.max(readingAt, colorsChangedAt) > COLOR_STUCK_MS) {
         colors = [];
-        colorsNote = "colors off: the receiver reads nothing while they are shown";
+        colorsNote = { key: "player.colorNote.stuck" };
         log("tx", "the receiver is heard but reads nothing while colors are shown: plain codes from here on");
         tune();
       }
     } else if (report && heardAgo < 1500) {
       colorsHeld = false;
-      colorsNote = "";
+      colorsNote = undefined;
       colorsChangedAt = readingAt = now;
       log("tx", "the receiver is heard: colors again");
       tune();
@@ -433,8 +435,8 @@
     colors = kept.length >= 2 ? kept : [];
     colorsNote =
       kept.length >= 2
-        ? `colors: ${kept.map((c) => COLOR_NAMES[c]).join(" and ")} only (all the receiver's camera tells apart)`
-        : "colors off: the receiver's camera does not tell them apart";
+        ? { key: "player.colorNote.kept", params: { colors: kept.map((c) => t(COLOR_KEYS[c])).join(t("player.colorJoin")) } }
+        : { key: "player.colorNote.off" };
     colorsAgreed = 0;
     colorsChangedAt = performance.now();
     log("tx", "colors reduced to what the receiver tells apart", { seen: seen.toString(2), now: kept.map((c) => COLOR_NAMES[c]).join("+") || "plain" });
@@ -594,12 +596,12 @@
 
 <div class="player" bind:this={root}>
   <div class="stage">
-    <canvas bind:this={canvas} data-frames={frames} data-module-px={modulePx} aria-label="QR code stream"></canvas>
+    <canvas bind:this={canvas} data-frames={frames} data-module-px={modulePx} aria-label={t("player.qrLabel")}></canvas>
     {#if finished}
       <div class="finished" role="status">
         <p class="check">✓</p>
-        <p><strong>Received.</strong> The other device has everything.</p>
-        <button class="primary" onclick={stop}>Done</button>
+        <p><strong>{t("player.received")}</strong> {t("player.received.body")}</p>
+        <button class="primary" onclick={stop}>{t("player.done")}</button>
       </div>
     {/if}
   </div>
@@ -608,10 +610,10 @@
       <strong>
         {info.summary}
         {#if linkRefused && !linkUp}
-          <span class="small muted" data-testid="link-refused">· not connected: the receiver is on another network (Feature preview: Wi-Fi only)</span>
+          <span class="small muted" data-testid="link-refused">{t("player.linkRefused")}</span>
         {/if}
         {#if linkUp}
-          <span class="channel" data-testid="link-up">+ {linkPath === "internet" ? "internet (direct)" : "local network"}{remembered ? ` · ${remembered}` : ""}</span>
+          <span class="channel" data-testid="link-up">+ {linkPath === "internet" ? t("player.channel.internet") : t("player.channel.local")}{remembered ? ` · ${remembered}` : ""}</span>
         {/if}
       </strong>
       <span>
@@ -619,21 +621,32 @@
           {error}
         {:else if report}
           <span data-testid="receiver-report">
-            Receiver: {Math.floor((received / Math.max(report.totalBytes, 1)) * 100)}% · {bytes(received)} of {bytes(report.totalBytes)},
-            {bytes(report.remainingBytes)} to go{arriving > 0 ? ` · ${bytes(Math.round(arriving))}/s` : ""}
+            {t("player.receiver", {
+              pct: Math.floor((received / Math.max(report.totalBytes, 1)) * 100),
+              done: bytes(received),
+              total: bytes(report.totalBytes),
+              left: bytes(report.remainingBytes),
+            })}{arriving > 0 ? t("player.receiver.rate", { rate: bytes(Math.round(arriving)) }) : ""}
           </span>
           {#if quiet}
-            <span data-testid="receiver-quiet">· not heard for {Math.round(silentFor / 1000)}s, sending on</span>
+            <span data-testid="receiver-quiet">{t("player.quiet", { s: Math.round(silentFor / 1000) })}</span>
           {/if}
-          · screen {cols}×{rows}{layers > 1 ? ` ×${layers} colors` : ""} ~{bytes(rate)}/s{autoFeature && readShare != null && !linkUp
-            ? `, ${Math.round(readShare * 100)}% read`
+          {t("player.screen", { cols, rows })}{layers > 1 ? t("player.screen.colors", { layers }) : ""}{t("player.screen.rate", { rate: bytes(rate) })}{autoFeature && readShare != null && !linkUp
+            ? t("player.screen.read", { pct: Math.round(readShare * 100) })
             : ""}
-          {#if colorsNote}<span data-testid="colors-reduced">· {colorsNote}</span>{/if}
+          {#if colorsNote}<span data-testid="colors-reduced">· {t(colorsNote.key, colorsNote.params)}</span>{/if}
         {:else}
-          {#if info.resumed}<span data-testid="resumed">Only what is missing ({info.resumed.parts} of {info.resumed.of} parts) ·</span>{/if}
-          Pass {pass + 1} · {inPass} of {info.framesPerPass} codes, {left} left ({duration(left / (fps * perTick))}) · {cols}×{rows}{layers > 1 ? ` ×${layers} colors` : ""} ·
-          ~{bytes(rate)}/s
-          {info.protection === "fs" ? "· encrypted (forward secrecy, post-quantum)" : info.protection === "pq" ? "· encrypted (post-quantum)" : info.encrypted ? "· encrypted the older way only" : "· not encrypted"}
+          {#if info.resumed}<span data-testid="resumed">{t("player.resumed", { parts: info.resumed.parts, of: info.resumed.of })}</span>{/if}
+          {t("player.pass", {
+            pass: pass + 1,
+            inPass,
+            perPass: info.framesPerPass,
+            left,
+            duration: duration(left / (fps * perTick)),
+            cols,
+            rows,
+          })}{layers > 1 ? t("player.pass.colors", { layers }) : ""}{t("player.pass.rate", { rate: bytes(rate) })}
+          {info.protection === "fs" ? t("player.enc.fs") : info.protection === "pq" ? t("player.enc.pq") : info.encrypted ? t("player.enc.older") : t("player.enc.none")}
         {/if}
       </span>
     </div>
@@ -641,23 +654,35 @@
       <div class="info small" data-testid="tx-stats">
         {#if linkSteps.offered !== undefined}
           <span data-testid="tx-steps">
-            Connection: offered {afterLink(linkSteps.offered)} · answer read {afterLink(linkSteps.answer)} · connected
-            {afterLink(linkSteps.connected)}
+            {t("player.stats.steps", {
+              offered: afterLink(linkSteps.offered),
+              answer: afterLink(linkSteps.answer),
+              connected: afterLink(linkSteps.connected),
+            })}
           </span>
         {/if}
         {#if linkStats}
           <span>
-            Network: {linkStats.sent} pieces sent{linkStats.binary ? "" : " as text"}, {linkStats.onTheirWay} on their way · pace
-            {bytes(linkStats.rate * 4096)}/s · waiting for the receiver {percent(linkStats.waitingForReceiver)}, for the network
-            {percent(linkStats.waitingForNetwork)}, holding back {percent(linkStats.holdingBack)}, preparing
-            {percent(linkStats.preparing)}, nothing to send {percent(linkStats.nothingToSend)}
+            {t("player.stats.network", {
+              sent: linkStats.sent,
+              binary: linkStats.binary ? "" : t("player.stats.asText"),
+              onTheirWay: linkStats.onTheirWay,
+              pace: bytes(linkStats.rate * 4096),
+              waitReceiver: percent(linkStats.waitingForReceiver),
+              waitNetwork: percent(linkStats.waitingForNetwork),
+              holdingBack: percent(linkStats.holdingBack),
+              preparing: percent(linkStats.preparing),
+              idle: percent(linkStats.nothingToSend),
+            })}
           </span>
         {/if}
         {#if eyeStats}
           <span>
-            Camera: {eyeStats.rate.toFixed(0)} reads/s · {eyeStats.msWithCodes.toFixed(0)} ms with codes, {eyeStats.msWithout.toFixed(
-              0,
-            )} ms without
+            {t("player.stats.camera", {
+              rate: eyeStats.rate.toFixed(0),
+              withCodes: eyeStats.msWithCodes.toFixed(0),
+              without: eyeStats.msWithout.toFixed(0),
+            })}
           </span>
         {/if}
       </div>
@@ -672,23 +697,23 @@
         bind:this={eye}
         playsinline
         muted
-        title="What this device's camera sees: hold the receiver's code into it"
+        title={t("player.eye.title")}
       ></video>
       {#if twoWayFeature}
-        <button class:active={twoWay} aria-pressed={twoWay} onclick={() => listen(!twoWay)} title="Take feedback from the receiver (its screen through this camera, its speaker through this microphone)">
-          Two-way{hearing ? " 🎤" : ""}{listenError ? ` (${listenError})` : twoWay && !report ? " …" : ""}{link === "offering" ? " · offering LAN" : ""}
+        <button class:active={twoWay} aria-pressed={twoWay} onclick={() => listen(!twoWay)} title={t("player.twoWay.title")}>
+          {t("player.twoWay")}{hearing ? " 🎤" : ""}{listenError ? ` (${listenError})` : twoWay && !report ? t("player.twoWay.listening") : ""}{link === "offering" ? t("player.twoWay.offeringLan") : ""}
         </button>
       {/if}
       <!-- (One piece: a narrow screen must not leave "+" alone on the next line.) -->
       <span class="speed">
-        <button onclick={slower} aria-label="Slower">−</button>
-        <span class="fps" data-testid="fps" title={autoFeature ? "Chosen from the receiver's feedback" : undefined}>
-          {fps} fps{autoFeature && report && !linkUp ? " · auto" : ""}
+        <button onclick={slower} aria-label={t("player.slower")}>−</button>
+        <span class="fps" data-testid="fps" title={autoFeature ? t("player.fps.title") : undefined}>
+          {t("player.fps", { fps })}{autoFeature && report && !linkUp ? t("player.fps.auto") : ""}
         </span>
-        <button onclick={faster} aria-label="Faster">+</button>
+        <button onclick={faster} aria-label={t("player.faster")}>+</button>
       </span>
-      <button onclick={() => (paused = !paused)}>{paused ? "Resume" : "Pause"}</button>
-      <button class="primary" onclick={stop}>Done</button>
+      <button onclick={() => (paused = !paused)}>{paused ? t("player.resume") : t("player.pause")}</button>
+      <button class="primary" onclick={stop}>{t("player.done")}</button>
     </div>
   </div>
 </div>

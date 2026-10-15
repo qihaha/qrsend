@@ -2,10 +2,11 @@
   import { onDestroy, onMount } from "svelte";
   import { IdCollector, classicDeviceId, deviceIdCodes, renderText } from "../lib/core";
   import { forget, inspect, trust, trustedDevices, type DeviceInfo, type Trusted } from "../lib/devices";
+  import { t } from "../lib/i18n.svelte";
   import { canKeepKeys, createIdentity, identityInfo, loadIdentity, renameIdentity, type StoredIdentity } from "../lib/keys";
   import { toDataUrl } from "../lib/qrdraw";
   import { copyText } from "../lib/save";
-  import { RELOAD_HINT, recoverFromLoadFailure } from "../lib/update";
+  import { recoverFromLoadFailure } from "../lib/update";
   import Camera from "./Camera.svelte";
 
   let me = $state<StoredIdentity | undefined>();
@@ -45,7 +46,7 @@
   function guessName(): string {
     const ua = navigator.userAgent;
     const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "Browser";
-    return `${os} browser`;
+    return t("devices.defaultName", { os });
   }
 
   async function load() {
@@ -71,7 +72,7 @@
   onMount(() => {
     load().catch(async (e) => {
       await recoverFromLoadFailure();
-      error = `A part of the app could not be loaded (${e instanceof Error ? e.message : e}). ${RELOAD_HINT}`;
+      error = t("devices.loadError", { error: e instanceof Error ? e.message : e, hint: t("err.reloadHint") });
     });
   });
 
@@ -80,14 +81,14 @@
     try {
       me = await createIdentity(name.trim() || guessName());
       await load();
-      if (!me) error = "The device ID could not be stored in this browser (private browsing?).";
+      if (!me) error = t("devices.createErrorStore");
     } catch (e) {
-      error = `Cannot create a device ID: ${e instanceof Error ? e.message : e}`;
+      error = t("devices.createError", { error: e instanceof Error ? e.message : String(e) });
     }
   }
 
   async function rename() {
-    const next = prompt("Device name", mine?.name);
+    const next = prompt(t("devices.promptName"), mine?.name);
     if (me && next) {
       me = await renameIdentity(me, next);
       await load();
@@ -109,7 +110,7 @@
     if (!candidate) return;
     try {
       const done = await trust(candidate, candidateName.trim() || candidate.name);
-      note = done === "upgraded" ? `${candidateName.trim() || candidate.name} was trusted already; it now has post-quantum keys here as well.` : "";
+      note = done === "upgraded" ? t("devices.trustNote", { name: candidateName.trim() || candidate.name }) : "";
       candidate = undefined;
       pasted = "";
       await load();
@@ -134,94 +135,89 @@
   }
 </script>
 
-<h2>Devices</h2>
+<h2>{t("devices.title")}</h2>
 
 <div class="card stack">
-  <h3>This device</h3>
+  <h3>{t("devices.thisDevice")}</h3>
   {#if mine}
     <div class="me">
       <div class="codes">
-        <img src={codes[showing]} alt="QR code of this device's ID" data-testid="my-id-code" data-part={showing + 1} data-parts={codes.length} />
+        <img src={codes[showing]} alt={t("devices.idCodeAlt")} data-testid="my-id-code" data-part={showing + 1} data-parts={codes.length} />
         {#if codes.length > 1}
           <div class="row small" data-testid="my-id-turn">
-            <button class="link" onclick={() => step(-1)} aria-label="Previous code">◀</button>
-            <span>Code {showing + 1} of {codes.length}</span>
-            <button class="link" onclick={() => step(1)} aria-label="Next code">▶</button>
-            <button class="link" onclick={() => (playing = !playing)}>{playing ? "Hold" : "Go on"}</button>
+            <button class="link" onclick={() => step(-1)} aria-label={t("devices.previousCode")}>◀</button>
+            <span>{t("devices.codeOf", { n: showing + 1, total: codes.length })}</span>
+            <button class="link" onclick={() => step(1)} aria-label={t("devices.nextCode")}>▶</button>
+            <button class="link" onclick={() => (playing = !playing)}>{playing ? t("devices.hold") : t("devices.goOn")}</button>
           </div>
         {/if}
       </div>
       <div class="stack">
-        <div><strong>{mine.name}</strong> <button class="link" onclick={rename}>Rename</button></div>
+        <div><strong>{mine.name}</strong> <button class="link" onclick={rename}>{t("devices.rename")}</button></div>
         <div data-testid="my-keys">
           {#if mine.pq}
-            <span class="badge ok">post-quantum keys</span>
+            <span class="badge ok">{t("devices.badge.pq")}</span>
           {:else}
-            <span class="badge warn">older keys only</span>
+            <span class="badge warn">{t("devices.badge.older")}</span>
           {/if}
         </div>
-        <div class="small">Fingerprint<br /><span class="mono fpr">{mine.fingerprint}</span></div>
+        <div class="small">{t("devices.fingerprint")}<br /><span class="mono fpr">{mine.fingerprint}</span></div>
         <button
           onclick={async () => {
             await copyText(mine!.id);
             copied = true;
-          }}>{copied ? "Copied" : "Copy ID"}</button
+          }}>{copied ? t("devices.copied") : t("devices.copyId")}</button
         >
       </div>
     </div>
     <details>
-      <summary class="small">Show ID as text</summary>
+      <summary class="small">{t("devices.showAsText")}</summary>
       <code data-testid="my-id">{mine.id}</code>
     </details>
     {#if full?.pq}
       <label class="check small">
         <input type="checkbox" bind:checked={older} onchange={show} />
-        <span>Show the ID for versions before post-quantum keys (0.1.10 and earlier)</span>
+        <span>{t("devices.olderToggle")}</span>
       </label>
       {#if older}
         <p class="small warning" role="alert" data-testid="older-id-warning">
-          <strong>Older ID.</strong> This is this device with its older keys only. What a device given this ID sends here
-          is encrypted the older way only (no protection against a future quantum computer), and it checks this device's
-          signature the older way only. Use it only for a device that cannot read the full ID, and add the full one
-          there once it can.
+          <strong>{t("devices.olderWarning.title")}</strong> {t("devices.olderWarning.body")}
         </p>
       {/if}
     {/if}
     {#if me?.kind === "legacy"}
-      <p class="small muted">This browser cannot keep these keys in its protected key store; they are stored as site data.</p>
+      <p class="small muted">{t("devices.legacyStore")}</p>
     {/if}
     <p class="small muted">
-      To receive encrypted transfers, show {codes.length > 1 ? "these codes" : "this code"} to the sending device
-      (Devices → Scan, or <code>qrsend devices add</code>) and check that it displays the same fingerprint.
+      {t("devices.showTo.before", { what: t(codes.length > 1 ? "devices.showTo.codes" : "devices.showTo.code") })}<code
+        >qrsend devices add</code
+      >{t("devices.showTo.after")}
       {#if codes.length > 1}
-        The ID holds post-quantum keys and takes {codes.length} codes, shown one after the other; the reader takes them
-        in any order.
+        {t("devices.showTo.many", { n: codes.length })}
       {/if}
     </p>
   {:else}
-    <p>Create an ID so other devices can encrypt transfers for this browser and verify what you send.</p>
+    <p>{t("devices.create.intro")}</p>
     <label class="field">
-      <span>Device name</span>
+      <span>{t("devices.name")}</span>
       <input type="text" bind:value={name} />
     </label>
-    <button class="primary" onclick={create}>Create device ID</button>
+    <button class="primary" onclick={create}>{t("devices.create")}</button>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     <p class="small muted">
       {#if protectedKeys}
-        The private keys are created inside this browser and cannot be exported — not even by this page. Clearing site
-        data deletes them.
+        {t("devices.keysProtected")}
       {:else}
-        The private keys are created inside this browser and kept as site data (this browser cannot keep them in its
-        protected key store). Clearing site data deletes them.
+        {t("devices.keysLegacy")}
       {/if}
     </p>
   {/if}
 </div>
 
 <div class="card stack">
-  <h3>Trusted devices</h3>
+  <h3>{t("devices.trusted")}</h3>
   {#if devices.length === 0}
-    <p class="muted small">None yet. Add the devices you send to.</p>
+    <p class="muted small">{t("devices.none")}</p>
   {:else}
     <ul class="list">
       {#each devices as d (d.fingerprint)}
@@ -229,22 +225,22 @@
           <span>
             <strong>{d.name}</strong>
             {#if d.link}
-              <span class="badge ok" title="Has connected over the local network before: with “Remember trusted devices”, it connects without showing its screen.">
-                connects directly
+              <span class="badge ok" title={t("devices.badge.connectsDirectlyTitle")}>
+                {t("devices.badge.connectsDirectly")}
               </span>
             {/if}
             {#if d.pq}
-              <span class="badge ok" title="Known with its post-quantum keys: what is sent to it is encrypted with X25519 and ML-KEM together, and its signature is checked with Ed25519 and ML-DSA together.">
-                post-quantum
+              <span class="badge ok" title={t("devices.badge.pqShortTitle")}>
+                {t("devices.badge.pqShort")}
               </span>
             {:else}
-              <span class="badge warn" title="Trusted with keys from before post-quantum ones: what is sent to it is encrypted the older way only. Have it show its ID again and add that.">
-                older keys only
+              <span class="badge warn" title={t("devices.badge.olderShortTitle")}>
+                {t("devices.badge.olderShort")}
               </span>
             {/if}
             <br /><span class="mono small muted">{d.fingerprint}</span>
           </span>
-          <button class="danger" onclick={async () => { await forget(d.fingerprint); await load(); }}>Remove</button>
+          <button class="danger" onclick={async () => { await forget(d.fingerprint); await load(); }}>{t("devices.remove")}</button>
         </li>
       {/each}
     </ul>
@@ -252,49 +248,46 @@
 
   {#if devices.some((d) => !d.pq)}
     <p class="small warning" role="alert" data-testid="older-devices-warning">
-      <strong>Older keys in use.</strong> What is sent to a device marked “older keys only” is encrypted the older way
-      only, and its signature is checked the older way only (no protection against a future quantum computer). Have it
-      show its device ID again (on a current version) and add that here: its entry takes the new keys.
+      <strong>{t("devices.olderDevicesWarning.title")}</strong> {t("devices.olderDevicesWarning.body")}
     </p>
   {/if}
 
   {#if candidate}
     <div class="confirm stack">
-      <p>Does the other device show this fingerprint?</p>
+      <p>{t("devices.confirm.fingerprint")}</p>
       <p class="mono fpr">{candidate.fingerprint}</p>
       {#if candidate.pq}
-        <p class="small"><span class="badge ok">post-quantum keys</span></p>
+        <p class="small"><span class="badge ok">{t("devices.badge.pq")}</span></p>
       {:else}
         <p class="small warning" role="alert" data-testid="older-candidate-warning">
-          <span class="badge warn">older keys only</span> This ID has no post-quantum keys: what is sent to this device
-          will be encrypted the older way only. A device on a current version shows an ID with them.
+          <span class="badge warn">{t("devices.badge.older")}</span> {t("devices.confirm.olderWarning")}
         </p>
       {/if}
       <label class="field">
-        <span>Name</span>
+        <span>{t("devices.confirm.name")}</span>
         <input type="text" bind:value={candidateName} />
       </label>
       <div class="row">
-        <button class="primary" onclick={confirmTrust}>Yes, trust it</button>
-        <button onclick={() => (candidate = undefined)}>Cancel</button>
+        <button class="primary" onclick={confirmTrust}>{t("devices.confirm.yes")}</button>
+        <button onclick={() => (candidate = undefined)}>{t("devices.confirm.cancel")}</button>
       </div>
     </div>
   {:else}
-    <h3>Add a device</h3>
+    <h3>{t("devices.add")}</h3>
     {#if scanning}
       <Camera ontexts={onScan} />
       {#if scanned}
-        <p class="small" data-testid="id-scan-progress">{scanned.have} of {scanned.of} codes of the ID read…</p>
+        <p class="small" data-testid="id-scan-progress">{t("devices.scanProgress", { have: scanned.have, of: scanned.of })}</p>
       {/if}
-      <button onclick={() => (scanning = false)}>Stop scanning</button>
+      <button onclick={() => (scanning = false)}>{t("devices.stopScanning")}</button>
     {:else}
-      <button class="primary" onclick={() => (scanning = true)}>Scan its QR code</button>
+      <button class="primary" onclick={() => (scanning = true)}>{t("devices.scan")}</button>
     {/if}
     <label class="field">
-      <span>…or paste its ID</span>
+      <span>{t("devices.pasteLabel")}</span>
       <input type="text" bind:value={pasted} placeholder="qrsend-id:…" />
     </label>
-    <button disabled={!pasted.trim()} onclick={() => check(pasted)}>Check</button>
+    <button disabled={!pasted.trim()} onclick={() => check(pasted)}>{t("devices.check")}</button>
   {/if}
   {#if error}<p class="error">{error}</p>{/if}
   {#if note}<p class="small" data-testid="trust-note">{note}</p>{/if}

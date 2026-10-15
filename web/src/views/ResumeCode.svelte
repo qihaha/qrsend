@@ -6,6 +6,7 @@
   import { ready, renderText } from "../lib/core";
   import { toDataUrl } from "../lib/qrdraw";
   import { copyText } from "../lib/save";
+  import { t } from "../lib/i18n.svelte";
 
   let { code }: { code: string } = $props();
 
@@ -31,18 +32,17 @@
 
 <div class="resume stack" data-testid="resume-code">
   <p class="small">
-    <strong>From a browser:</strong> send the very same data again, unchanged. It is the same transfer, and this device
-    carries on where it stopped. (Not if it was encrypted for a device: that has to be received from the start.)
+    <strong>{t("resume.browser.title")}</strong> {t("resume.browser.body")}
   </p>
   <p class="small">
-    <strong>From the command line:</strong> run this on the sending computer to send only what is missing.
+    <strong>{t("resume.cli.title")}</strong> {t("resume.cli.body")}
   </p>
   <p class="code mono" data-testid="resume-text">qrsend send --resume <span class="value">{code}</span></p>
   <div class="row">
-    {#if qr}<img src={qr} alt="The resume command as a QR code" />{/if}
+    {#if qr}<img src={qr} alt={t("resume.qrAlt")} />{/if}
     <div class="stack">
-      <button onclick={() => copy("code", code)}>{copied === "code" ? "Copied" : "Copy code"}</button>
-      <button onclick={() => copy("command", command)}>{copied === "command" ? "Copied" : "Copy command"}</button>
+      <button onclick={() => copy("code", code)}>{copied === "code" ? t("resume.copied") : t("resume.copyCode")}</button>
+      <button onclick={() => copy("command", command)}>{copied === "command" ? t("resume.copied") : t("resume.copyCommand")}</button>
     </div>
   </div>
 </div>

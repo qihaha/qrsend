@@ -288,6 +288,9 @@ loaded (PWA).
   their files are saved, until deleted), files left over, the log — and deletes
   what you pick, or all of it. What is sent is kept only while it is being
   sent. The device ID and the trusted devices are not touched.
+- The interface is available in **English and Simplified Chinese**: it follows
+  the browser's language, can be changed from the footer, and the choice is
+  remembered in that browser.
 - **Feature preview** (footer link): new ways of sending that are still being
   worked on. Each is off until the sender turns it on; otherwise everything
   works as before.

@@ -19,6 +19,7 @@ import {
 } from "./core";
 import * as db from "./db";
 import { trustedDevices } from "./devices";
+import { isLocale, setActiveLocale, tw } from "./i18n/index";
 import type {
   EngineApi,
   EngineEvent,
@@ -86,8 +87,19 @@ interface SendState {
 }
 
 let sending: SendState | undefined;
+
+// `crypto.randomUUID` exists only in a secure context: embedded in an iframe
+// served over plain HTTP (or one without same-origin access) it is missing,
+// and reading it here would abort the whole worker. Only uniqueness is wanted,
+// so fall back to random bytes, which are available everywhere.
+function randomId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 // Per worker, so two tabs never share a spool (OPFS is shared by the origin).
-const SEND_DIR = ["send", crypto.randomUUID()];
+const SEND_DIR = ["send", randomId()];
 const SEND_BODY = [...SEND_DIR, "body"];
 
 async function sendStop(): Promise<void> {
@@ -223,7 +235,7 @@ async function sendStart(req: SendRequest): Promise<SendStarted> {
 }
 
 function sendFrames(count: number): FrameBatch {
-  if (!sending) throw new Error("no transfer is being sent");
+  if (!sending) throw new Error(tw("err.worker.noSending"));
   const data = sending.session.nextBatch(count);
   const { frames, pass, framesPerPass } = sending.session;
   return { data, count, frames, pass, framesPerPass };
@@ -552,7 +564,7 @@ async function pendingOneTime(): Promise<OneTime[]> {
 async function oneTimeKey(): Promise<{ text: string; codes: string[] }> {
   await ready();
   const me = await loadIdentity();
-  if (!me) throw new Error("A one-time key goes with a device ID: create one on the Devices page first.");
+  if (!me) throw new Error(tw("err.worker.oneTimeNeedsId"));
   const keys =
     me.kind === "webcrypto"
       ? { x: me.x25519Public, ed: me.ed25519Public }
@@ -620,7 +632,7 @@ async function recvStart(session?: string): Promise<RecvState> {
   await attachIdentity(s);
   if (session) {
     const rec = await db.get<SessionRecord>("sessions", session);
-    if (!rec) throw new Error("This transfer is no longer in the inbox.");
+    if (!rec) throw new Error(tw("err.worker.noInbox"));
     if (rec.extracted) {
       s.record = rec;
       s.result = await resultFromRecord(rec);
@@ -641,7 +653,7 @@ async function recvPush(
   camera?: { reads: number; dot: number; colors?: number },
 ): Promise<RecvState> {
   const s = receiving;
-  if (!s) throw new Error("not receiving");
+  if (!s) throw new Error(tw("err.worker.notReceiving"));
   if (camera) s.r.setCamera(camera.reads, camera.dot, camera.colors ?? 0);
   if (s.result || s.error) {
     // The data is in, but the sender may only now say that it reads
@@ -658,7 +670,7 @@ async function recvPush(
       s.foreignAt = s.r.useful;
       logLine("rx", "another transfer is being shown", { waitingFor: s.record?.session, shown: res.foreign });
     }
-    if (res.rejected.length) s.notice = `${res.rejected.length} segment(s) failed verification and will be received again.`;
+    if (res.rejected.length) s.notice = tw("err.segmentsFailed", { n: res.rejected.length });
   };
   const kept: [number, string][] = [];
   const rejected: number[] = [];
@@ -740,7 +752,7 @@ async function recvPush(
       if (opened === "final") break;
       if (opened === "damaged") {
         await forgetMeta(s);
-        s.notice = "The file list failed verification and will be received again.";
+        s.notice = tw("err.metaDamaged");
         continue;
       }
       // (Written anew: what may be there from before must not trail it.)
@@ -772,13 +784,13 @@ async function inboxList(): Promise<SessionRecord[]> {
 
 async function inboxOpen(session: string): Promise<RecvResult> {
   const rec = await db.get<SessionRecord>("sessions", session);
-  if (!rec) throw new Error("This transfer is no longer in the inbox.");
+  if (!rec) throw new Error(tw("err.worker.noInbox"));
   if (rec.extracted) return resultFromRecord(rec);
   // Fully received but not unpacked yet (e.g. the page closed in between).
   const st = await recvStart(session);
   await recvStop();
   if (st.result) return st.result;
-  throw new Error(st.error ?? "This transfer is not complete yet.");
+  throw new Error(st.error ?? tw("err.worker.notComplete"));
 }
 
 async function inboxRemove(session: string): Promise<void> {
@@ -842,7 +854,7 @@ const api: EngineApi = {
   sendFrames: async (count) => sendFrames(count),
   sendStop,
   sendLink: async (count, binary, more) => {
-    if (!sending) throw new Error("no transfer is being sent");
+    if (!sending) throw new Error(tw("err.worker.noSending"));
     return sending.session.nextLink(count, binary, more) as LinkBatch;
   },
   sendTextChannelUp: async (up) => sending?.session.setTextChannelUp(up),
@@ -868,8 +880,9 @@ const api: EngineApi = {
 // One call at a time: handlers await storage and crypto, and must not interleave.
 let queue: Promise<void> = Promise.resolve();
 
-self.onmessage = (e: MessageEvent<{ id: number; method: keyof EngineApi; args: unknown[] }>) => {
-  const { id, method, args } = e.data;
+self.onmessage = (e: MessageEvent<{ id: number; method: keyof EngineApi; args: unknown[]; locale?: string }>) => {
+  const { id, method, args, locale } = e.data;
+  if (locale && isLocale(locale)) setActiveLocale(locale);
   queue = queue.then(async () => {
     try {
       const result = await (api[method] as (...a: unknown[]) => Promise<unknown>)(...args);

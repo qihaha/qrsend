@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import crypto from "node:crypto";
 import { ADVICE, Guide, modulesFor, type Box, type Look } from "../src/lib/guide";
+import { translate } from "../src/lib/i18n/index";
 import { broadcast, cameraFrom } from "./bridge";
+import { showSendOptions } from "./sections";
 import { enablePreview } from "./video";
 
 // Advice on holding the camera: first the reasoning on its own, then once
@@ -45,10 +47,10 @@ test("advice: when codes are no longer read, it does not claim to know why", () 
   settle(guide, look([code(400, 100, 500)], 1000));
   // No codes now, the picture as sharp as before: they are not (fully) in it.
   expect(settle(guide, look([], 900))).toBe("lost");
-  expect(ADVICE.lost).toMatch(/fully in the picture/);
+  expect(translate("en", ADVICE.lost)).toMatch(/fully in the picture/);
   // No codes and far less detail: blurred, or pointing somewhere else. The advice names both.
   expect(settle(guide, look([], 150))).toBe("blurred");
-  expect(ADVICE.blurred).toMatch(/out of the picture, or it is blurred/);
+  expect(translate("en", ADVICE.blurred)).toMatch(/out of the picture, or it is blurred/);
   // Reading again: the advice goes away.
   expect(settle(guide, look([code(400, 100, 500)], 950))).toBeUndefined();
 });
@@ -72,9 +74,10 @@ test("camera guidance: a real decoder, a code far away", async ({ playwright, ba
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1000, height: 700 } });
     const sender = await context.newPage();
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     await sender
       .locator('input[type="file"]')
       .first()
@@ -103,7 +106,7 @@ test("camera guidance is silent unless its preview feature is on", async ({ play
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const page = await (await browser.newContext({ baseURL, permissions: ["camera"] })).newPage();
+    const page = await (await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"] })).newPage();
     await page.goto("./#/receive");
     await expect(page.getByText(/Point the camera/)).toBeVisible();
     await expect(page.getByTestId("camera-advice")).toHaveCount(0);

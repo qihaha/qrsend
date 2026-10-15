@@ -1,6 +1,7 @@
 // The devices this browser trusts (their public IDs only).
 import { parseDeviceId, ready } from "./core";
 import * as db from "./db";
+import { tw } from "./i18n/index";
 import type { DeviceInfo } from "./keys";
 
 export type { DeviceInfo };
@@ -34,21 +35,19 @@ export async function trust(info: DeviceInfo, name: string): Promise<"added" | "
   const list = await trustedDevices();
   const known = list.find((d) => d.classic === info.classic);
   if (known) {
-    if (known.fingerprint === info.fingerprint) throw new Error("This device is already trusted.");
+    if (known.fingerprint === info.fingerprint) throw new Error(tw("err.alreadyTrusted"));
     if (known.pq && !info.pq) {
-      throw new Error(`This device is already trusted as “${known.name}”, with post-quantum keys; this is its older ID.`);
+      throw new Error(tw("err.alreadyTrustedPq", { name: known.name }));
     }
     if (known.pq && info.pq) {
-      throw new Error(
-        `“${known.name}” is trusted with other post-quantum keys than this ID shows. If the device made itself new keys, remove it first; if not, this is not its ID.`,
-      );
+      throw new Error(tw("err.trustedOtherKeys", { name: known.name }));
     }
-    if (list.some((d) => d !== known && d.name === name)) throw new Error(`A device is already named “${name}”.`);
+    if (list.some((d) => d !== known && d.name === name)) throw new Error(tw("err.nameTaken", { name }));
     Object.assign(known, info, { name });
     await db.put("kv", list, "devices");
     return "upgraded";
   }
-  if (list.some((d) => d.name === name)) throw new Error(`A device is already named “${name}”.`);
+  if (list.some((d) => d.name === name)) throw new Error(tw("err.nameTaken", { name }));
   list.push({ ...info, name, added: Date.now() });
   await db.put("kv", list, "devices");
   return "added";

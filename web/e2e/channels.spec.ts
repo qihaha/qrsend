@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { FAKE_TEXT, WORK, textVideo } from "./fixtures";
+import { showSendOptions } from "./sections";
 import { blank, captureImage, capturePlayer, enablePreview, fakeCamera, writeY4m } from "./video";
 
 // Other ways for the codes to travel than black-and-white through a camera.
@@ -15,9 +16,10 @@ test("color codes: three codes per cell, recognized by the receiver on its own",
   const senderBrowser = await playwright.chromium.launch();
   let receiverBrowser: Awaited<ReturnType<typeof playwright.chromium.launch>> | undefined;
   try {
-    const sender = await (await senderBrowser.newContext({ baseURL, viewport: { width: 1000, height: 700 } })).newPage();
+    const sender = await (await senderBrowser.newContext({ locale: "en-US", baseURL, viewport: { width: 1000, height: 700 } })).newPage();
     await enablePreview(sender, /Color codes/);
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     await sender.locator('input[type="file"]').first().setInputFiles({ name: "color.bin", mimeType: "application/octet-stream", buffer: data });
     await sender.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();
     await sender.getByLabel("Density").selectOption("low");
@@ -29,7 +31,7 @@ test("color codes: three codes per cell, recognized by the receiver on its own",
     writeY4m(video, frames);
 
     receiverBrowser = await playwright.chromium.launch({ args: fakeCamera(video) });
-    const context = await receiverBrowser.newContext({ baseURL, permissions: ["camera"], acceptDownloads: true });
+    const context = await receiverBrowser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], acceptDownloads: true });
     const receiver = await context.newPage();
     await receiver.goto("./#/receive");
     await expect(receiver.getByTestId("received-file")).toHaveText(["color.bin"], { timeout: 90_000 });
@@ -51,7 +53,7 @@ test("color codes: three codes per cell, recognized by the receiver on its own",
 test("screen capture: the receiver reads a shared screen instead of a camera", async ({ playwright, baseURL }) => {
   const browser = await playwright.chromium.launch({ args: fakeCamera(textVideo) });
   try {
-    const context = await browser.newContext({ baseURL });
+    const context = await browser.newContext({ locale: "en-US", baseURL });
     await context.addInitScript(() => {
       const devices = navigator.mediaDevices;
       const open = devices.getUserMedia.bind(devices);
@@ -96,9 +98,10 @@ test("local network: after a handshake through the codes, the transfer travels o
   const senderBrowser = await playwright.chromium.launch({ channel: lanBrowser, args: fakeCamera(answerVideo) });
   let receiverBrowser: Awaited<ReturnType<typeof playwright.chromium.launch>> | undefined;
   try {
-    const sender = await (await senderBrowser.newContext({ baseURL, permissions: ["camera"] })).newPage();
+    const sender = await (await senderBrowser.newContext({ locale: "en-US", baseURL, permissions: ["camera"] })).newPage();
     await enablePreview(sender, /Local network boost/, /Show measurements/);
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     await sender.locator('input[type="file"]').first().setInputFiles(dataFile);
     await sender.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();
     // Small codes: easy on the camera, which only has to carry the handshake.
@@ -115,7 +118,7 @@ test("local network: after a handshake through the codes, the transfer travels o
 
     // The receiver sees the offer and answers with a code, without being asked.
     receiverBrowser = await playwright.chromium.launch({ channel: lanBrowser, args: fakeCamera(codesVideo) });
-    const context = await receiverBrowser.newContext({ baseURL, permissions: ["camera"], acceptDownloads: true });
+    const context = await receiverBrowser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], acceptDownloads: true });
     const receiver = await context.newPage();
     await receiver.goto("./#/receive");
     await expect(receiver.getByTestId("link-answer")).toBeVisible({ timeout: 30_000 });
@@ -157,7 +160,7 @@ test("local network: after a handshake through the codes, the transfer travels o
 test("measurements appear only with their preview feature", async ({ playwright, baseURL }) => {
   const browser = await playwright.chromium.launch({ args: fakeCamera(textVideo) });
   try {
-    const page = await (await browser.newContext({ baseURL, permissions: ["camera"] })).newPage();
+    const page = await (await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"] })).newPage();
     await page.goto("./#/receive");
     await expect(page.getByTestId("received-text")).toHaveText(FAKE_TEXT, { timeout: 60_000 });
     await expect(page.getByTestId("scan-stats")).toHaveCount(0);
@@ -190,8 +193,8 @@ test("remembered devices: the second connection needs no answer code", async ({ 
   const senderBrowser = await playwright.chromium.launch({ channel: lanBrowser, args: fakeCamera(answerVideo) });
   const receiverBrowser = await playwright.chromium.launch({ channel: lanBrowser, args: fakeCamera(codesVideo) });
   try {
-    const sender = await (await senderBrowser.newContext({ baseURL, permissions: ["camera"] })).newPage();
-    const receiver = await (await receiverBrowser.newContext({ baseURL, permissions: ["camera"] })).newPage();
+    const sender = await (await senderBrowser.newContext({ locale: "en-US", baseURL, permissions: ["camera"] })).newPage();
+    const receiver = await (await receiverBrowser.newContext({ locale: "en-US", baseURL, permissions: ["camera"] })).newPage();
 
     // Each gets an identity and trusts the other.
     const identify = async (page: typeof sender, name: string) => {
@@ -216,6 +219,7 @@ test("remembered devices: the second connection needs no answer code", async ({ 
     /** Starts sending `file` to the phone and returns pictures of the first codes. */
     const send = async (file: string) => {
       await sender.goto("./#/send");
+      await showSendOptions(sender);
       await sender.locator('input[type="file"]').first().setInputFiles(file);
       await sender.getByRole("checkbox", { name: /Phone/ }).check();
       await sender.getByLabel("Density").selectOption("low");
@@ -269,12 +273,13 @@ test("local network: a connection lost without a word is made again", async ({ p
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1100, height: 760 }, acceptDownloads: true });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1100, height: 760 }, acceptDownloads: true });
     const { cameraFrom, broadcast } = await import("./bridge");
     const sender = await context.newPage();
     await cameraFrom(sender, "to-sender");
     await enablePreview(sender, /Local network boost/);
     await sender.goto("./#/send");
+    await showSendOptions(sender);
     const data = crypto.randomBytes(8_000_000);
     await sender.locator('input[type="file"]').first().setInputFiles({ name: "again.bin", mimeType: "application/octet-stream", buffer: data });
     await sender.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();

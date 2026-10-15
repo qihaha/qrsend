@@ -48,9 +48,6 @@ export async function reloadForUpdate(): Promise<boolean> {
   return true;
 }
 
-/** What to tell the person when a part of the app could not be loaded and reloading did not happen. */
-export const RELOAD_HINT = "Reload the page to try again.";
-
 /**
  * A part of the app failed to load. If that is because a new version went
  * live, the page reloads into it (this never returns then). Otherwise the

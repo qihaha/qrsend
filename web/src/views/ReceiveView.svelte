@@ -21,6 +21,7 @@
     type LinkMessage,
   } from "../lib/lan";
   import { lastingCertificate } from "../lib/linkid";
+  import { t } from "../lib/i18n.svelte";
   import { log, logEvery } from "../lib/log";
   import { featureOn } from "../lib/prefs";
   import { recoverFromLoadFailure } from "../lib/update";
@@ -75,7 +76,7 @@
     log("rx", `step: ${step}`, { sinceFirstCode: step === "first" ? undefined : (steps[step]! - (steps.first ?? steps[step]!)) / 1000 });
   }
   const after = (at: number | undefined) =>
-    at === undefined || steps.first === undefined ? "not yet" : `after ${((at - steps.first) / 1000).toFixed(1)} s`;
+    at === undefined || steps.first === undefined ? t("receive.notYet") : t("receive.after", { s: ((at - steps.first) / 1000).toFixed(1) });
 
   // When the sender asks for it (two-way transfer), this screen shows it what
   // is still missing, so it sends only that and stops by itself. The code is
@@ -201,10 +202,13 @@
   let oneTime = $state.raw<{ text: string; codes: string[] } | undefined>();
   let oneTimeError = $state("");
   let oneTimeCopied = $state(false);
+  /** The one-time key section is folded away by default; showing a key opens it, so the codes are seen. */
+  let oneTimeOpen = $state(false);
   async function showOneTime() {
     oneTimeError = "";
     try {
       oneTime = await engine.oneTimeKey();
+      oneTimeOpen = true;
       log("rx", "one-time key shown");
     } catch (e) {
       oneTimeError = e instanceof Error ? e.message : String(e);
@@ -608,8 +612,6 @@
   const pct = $derived(total ? ((total - left) / total) * 100 : 0);
 </script>
 
-<h2>Receive</h2>
-
 <div class="stage" class:sideways class:code-first={codeFirst}>
   {#if watching}
     <div class="eye">
@@ -625,21 +627,17 @@
     </div>
   {/if}
   {#if showing === "answer"}
-    <Showcase src={answerUrl} alt="Connection code for the sender" testid="link-answer" edge={codeEdge} onmove={moveCode}>
-      <p class="small muted">
-        The sender offers a direct connection over the local network, much faster than the camera. Show this code to the
-        sender’s camera to connect (tap it for full screen); after that the devices no longer need to see each other.
-      </p>
-      <button onclick={disconnect}>Use the camera only</button>
+    <Showcase src={answerUrl} alt={t("receive.answer.alt")} testid="link-answer" edge={codeEdge} onmove={moveCode}>
+      <p class="small muted">{t("receive.answer.body")}</p>
+      <button onclick={disconnect}>{t("receive.answer.useCamera")}</button>
     </Showcase>
   {:else if showing === "feedback"}
-    <Showcase src={feedbackUrl} alt="Feedback code for the sender" testid="feedback" code={feedback} edge={codeEdge} onmove={moveCode}>
+    <Showcase src={feedbackUrl} alt={t("receive.feedback.alt")} testid="feedback" code={feedback} edge={codeEdge} onmove={moveCode}>
       <p class="small muted">
         {#if result}
-          Show this to the sender’s camera once more so it knows everything arrived.
+          {t("receive.feedback.done")}
         {:else}
-          The sender asked for feedback. Keep this code in view of its camera: it then sends only what is missing and
-          stops when everything has arrived.
+          {t("receive.feedback.waiting")}
         {/if}
       </p>
     </Showcase>
@@ -648,77 +646,71 @@
 
 {#if showStats && steps.first !== undefined}
   <p class="small muted" data-testid="rx-steps">
-    Since the first code: file list {after(steps.list)} · offer to connect read {after(steps.offer)} · answer shown
-    {after(steps.answer)} · connected {after(steps.connected)}. Of {seen.codes} codes read, {seen.notices} were notices and
-    {seen.offers} offers.
+    {t("receive.steps", {
+      list: after(steps.list),
+      offer: after(steps.offer),
+      answer: after(steps.answer),
+      connected: after(steps.connected),
+      codes: seen.codes,
+      notices: seen.notices,
+      offers: seen.offers,
+    })}
   </p>
 {/if}
 {#if showStats && intake.msPerBatch > 0 && !result}
   <p class="small muted" data-testid="rx-stats">
-    Taking in: {intake.msPerBatch.toFixed(1)} ms per batch of {intake.codesPerBatch.toFixed(0)} pieces · {intake.waiting} waiting
-    {#if intake.linkRate > 0}· network {bytes(Math.round(intake.linkRate))}/s{/if}
+    {t("receive.stats.before", { ms: intake.msPerBatch.toFixed(1), codes: intake.codesPerBatch.toFixed(0), waiting: intake.waiting })}{#if intake.linkRate > 0}{t("receive.stats.network", { rate: bytes(Math.round(intake.linkRate)) })}{/if}
   </p>
 {/if}
 
 {#if st?.feedbackBySound && soundChoice === "ask"}
   <div class="card stack" data-testid="sound-offer">
     <p>
-      <strong>The sender listens for feedback by sound.</strong> This device would answer with short runs of soft notes
-      from its speaker, so the sender sends only what is missing and stops when everything has arrived.
+      <strong>{t("receive.sound.title")}</strong> {t("receive.sound.body")}
     </p>
     <div class="row">
-      <button class="primary" onclick={allowSound}>Answer by sound</button>
-      <button onclick={() => (soundChoice = "no")}>Stay silent</button>
+      <button class="primary" onclick={allowSound}>{t("receive.sound.answer")}</button>
+      <button onclick={() => (soundChoice = "no")}>{t("receive.sound.silent")}</button>
     </div>
   </div>
 {/if}
 {#if soundChoice === "yes"}
-  <p class="small muted"><span class="badge ok">Sound</span> Answering the sender by sound. Keep the devices close.</p>
+  <p class="small muted"><span class="badge ok">{t("receive.sound.badge")}</span> {t("receive.sound.active")}</p>
 {/if}
 <audio bind:this={speaker} data-testid="feedback-sound" data-code={soundCode}></audio>
 
 {#if linkState === "connected" && !result}
   <p class="small row" data-testid="link-connected">
-    <span class="badge ok">{linkPath === "internet" ? "Internet (direct)" : "Local network"}</span>
+    <span class="badge ok">{linkPath === "internet" ? t("receive.link.badge.internet") : t("receive.link.badge.local")}</span>
     <span>
-      Receiving directly from the sender{linkPath === "internet" ? " through the internet (on mobile data, this counts toward the data plan)" : ""},
-      and through the camera as well.
+      {t(linkPath === "internet" ? "receive.link.body.internet" : "receive.link.body.local")}
     </span>
-    <button onclick={disconnect}>Disconnect</button>
+    <button onclick={disconnect}>{t("receive.link.disconnect")}</button>
   </p>
 {:else if linkError}
-  <p class="small muted">No direct connection ({linkError}); the camera carries on.</p>
+  <p class="small muted">{t("receive.link.error", { error: linkError })}</p>
 {:else if colorsLost && !result}
   <p class="small muted" data-testid="colors-advice">
-    The sender shows color codes, but this camera does not tell the colors apart. The transfer still arrives, more
-    slowly than it could: turning off Color codes on the sender is faster.
+    {t("receive.colors.advice")}
   </p>
 {:else if openUnreached && !result}
   <p class="small muted" data-testid="open-offer-unreached">
-    The sender (a command-line program) offers a network connection, but it could not be reached. Most often a
-    firewall on the sender turns the connection away (the sender says so when it starts, where it can tell); the two
-    devices may also be on different networks. The camera carries on.
+    {t("receive.openUnreached")}
   </p>
 {:else if tcpOffered && !result}
   <p class="small muted" data-testid="tcp-offer">
-    The sender (a command-line program) offers a network connection, but only to another command-line receiver
-    (<code>qrsend recv</code>). The camera carries on.
+    {t("receive.tcp.before")}<code>qrsend recv</code>{t("receive.tcp.after")}
   </p>
 {/if}
 
 {#if st?.foreign && !result && !error}
   <div class="card stack" data-testid="other-transfer">
     <p>
-      <strong>The sender is showing another transfer</strong> ({st.foreign}), not the one this page is waiting for
-      ({info?.summary ?? info?.session ?? "…"}). Its codes are passed over.
+      <strong>{t("receive.foreign.title")}</strong> {t("receive.foreign.body", { shown: st.foreign, waiting: info?.summary ?? info?.session ?? "…" })}
     </p>
-    <p class="small muted">
-      An unfinished transfer continues when the sender sends the very same data again, unchanged: start it again on the
-      sender, and this page carries on where it stopped. (Not if it was encrypted for a device: that is encrypted anew
-      every time, so it has to be received from the start.)
-    </p>
+    <p class="small muted">{t("receive.foreign.hint")}</p>
     <div class="row">
-      <button class="primary" onclick={receiveOther}>Receive the other transfer instead</button>
+      <button class="primary" onclick={receiveOther}>{t("receive.foreign.receive")}</button>
     </div>
   </div>
 {/if}
@@ -730,79 +722,77 @@
   <p class="muted small">{st.notice}</p>
 {/if}
 {#if st && !st.persistent}
-  <p class="muted small">This browser offers no file storage here (private window?), so received data is kept in memory only.</p>
+  <p class="muted small">{t("receive.noStorage")}</p>
 {/if}
 
 {#if !info?.session && !result}
-  <div class="card stack" data-testid="forward-secrecy">
+  <details class="card option" data-testid="forward-secrecy" bind:open={oneTimeOpen}>
+    <summary>
+      <h3>{t("receive.oneTime.intro.title")}</h3>
+      {#if oneTime}
+        <span class="badge ok">{t("receive.oneTime.badge")}</span>
+      {/if}
+    </summary>
     {#if oneTime}
       <p class="small">
-        <strong>One-time key.</strong> Show it to the sender before it starts (its Send page reads these codes, or takes
-        the text). This device destroys the key once the transfer has arrived: after that, a recording of the codes
-        cannot be read even with this device's keys.
+        <strong>{t("receive.oneTime.done.title")}</strong> {t("receive.oneTime.done.body")}
       </p>
-      <CodeTurn codes={oneTime.codes} alt="One-time key for the sender" testid="one-time-code" />
+      <CodeTurn codes={oneTime.codes} alt={t("receive.oneTime.alt")} testid="one-time-code" />
       <div class="row">
         <button
           onclick={async () => {
             await copyText(oneTime!.text);
             oneTimeCopied = true;
-          }}>{oneTimeCopied ? "Copied" : "Copy as text"}</button
+          }}>{oneTimeCopied ? t("receive.oneTime.copied") : t("receive.oneTime.copy")}</button
         >
       </div>
       <code class="small one-time-text" data-testid="one-time-text">{oneTime.text}</code>
     {:else}
-      <p class="small">
-        <strong>Forward secrecy</strong> (optional, for an encrypted transfer): show the sender a one-time key first, and
-        nobody can read a recording of this transfer later, not even with this device's keys.
-      </p>
-      <div class="row"><button onclick={showOneTime} data-testid="one-time-show">Show a one-time key</button></div>
+      <p class="small">{t("receive.oneTime.intro.body")}</p>
+      <div class="row"><button onclick={showOneTime} data-testid="one-time-show">{t("receive.oneTime.show")}</button></div>
       {#if oneTimeError}<p class="error" role="alert">{oneTimeError}</p>{/if}
     {/if}
-  </div>
+  </details>
 {/if}
 
 <!-- Who sent it and what protects it: shown while it arrives, and with what has arrived. -->
 {#snippet who()}
   {#if sent?.sender_status}
       <div class="row small">
-        <span>From:</span>
+        <span>{t("receive.who.from")}</span>
         {#if sent.sender_status === "trusted"}
           <span class="badge ok">{sent.sender} ✓</span>
           {#if sent.sender_pq}
-            <span class="badge ok" data-testid="sender-keys">post-quantum signature</span>
+            <span class="badge ok" data-testid="sender-keys">{t("receive.who.pqSig")}</span>
           {:else}
-            <span class="badge warn" data-testid="sender-keys">older signature only</span>
+            <span class="badge warn" data-testid="sender-keys">{t("receive.who.olderSig")}</span>
           {/if}
         {:else if sent.sender_status === "unverified"}
-          <span class="badge warn">Unverified sender</span>
-          <span class="muted">{sent.sender_name ? `claims to be “${sent.sender_name}”` : ""} key {sent.sender}</span>
+          <span class="badge warn">{t("receive.who.unverified")}</span>
+          <span class="muted">{sent.sender_name ? t("receive.who.claims", { name: sent.sender_name }) : ""} {t("receive.who.key", { key: sent.sender ?? "" })}</span>
         {:else}
-          <span class="badge warn">Unsigned</span>
-          {#if sent.sender_name}<span class="muted">claims to be “{sent.sender_name}”</span>{/if}
+          <span class="badge warn">{t("receive.who.unsigned")}</span>
+          {#if sent.sender_name}<span class="muted">{t("receive.who.claims", { name: sent.sender_name })}</span>{/if}
         {/if}
         {#if sent.encrypted}
-          <span class="badge ok">Encrypted for this device</span>
+          <span class="badge ok">{t("receive.who.encrypted")}</span>
           {#if sent.protection === "fs"}
-            <span class="badge ok" data-testid="protection">forward secrecy · post-quantum</span>
+            <span class="badge ok" data-testid="protection">{t("receive.who.fs")}</span>
           {:else if sent.protection === "pq"}
-            <span class="badge ok" data-testid="protection">post-quantum</span>
+            <span class="badge ok" data-testid="protection">{t("receive.who.pq")}</span>
           {:else if sent.protection === "older"}
-            <span class="badge warn" data-testid="protection">older encryption</span>
+            <span class="badge warn" data-testid="protection">{t("receive.who.olderEnc")}</span>
           {/if}
         {/if}
       </div>
       {#if sent.protection === "older" || (sent.sender_status === "trusted" && !sent.sender_pq)}
         <p class="small warning" role="alert" data-testid="older-keys-warning">
-          <strong>Older keys in use.</strong>
+          <strong>{t("receive.who.olderWarning.title")}</strong>
           {#if sent.protection === "older"}
-            This transfer is encrypted the older way only (no protection against a future quantum computer): the sender
-            knows this device, or another receiver of it, by an ID from before post-quantum keys. Show the sender this
-            device's ID again (<a href="#/devices">Devices</a>).
+            {t("receive.who.olderWarning.encBody")}<a href="#/devices">{t("home.how.pair.link")}</a>{t("receive.who.olderWarning.after")}
           {/if}
           {#if sent.sender_status === "trusted" && !sent.sender_pq}
-            {sent.sender} is trusted here with its older keys only, so its signature was checked the older way only. Have
-            it show its ID again and add that.
+            {t("receive.who.olderWarning.sigBody", { sender: sent.sender ?? "" })}
           {/if}
         </p>
       {/if}
@@ -813,49 +803,53 @@
   <div class="card stack">
     <div class="row spread">
       <strong class="ellipsis" data-testid="summary">
-        {info.summary ?? `Waiting for the file list…${info.list_need ? ` ${info.list_have} of ${info.list_need} codes` : ""}`}
+        {info.summary ?? `${t("receive.waitingList")}${info.list_need ? t("receive.waitingList.codes", { have: info.list_have ?? 0, need: info.list_need }) : ""}`}
       </strong>
       <span class="badge">{info.session}</span>
     </div>
     {@render who()}
-    <div class="progress" aria-label="Progress"><div style:width="{pct}%"></div></div>
+    <div class="progress" aria-label={t("receive.progressBar")}><div style:width="{pct}%"></div></div>
     <div class="row spread small muted">
       <span data-testid="remaining">
         {#if total}
-          {pct.toFixed(0)}% · {bytes(total - left)} of {bytes(total)} · {(info.total_codes ?? 0) - (info.remaining_codes ?? 0)} of {info.total_codes}
-          codes, {info.remaining_codes} to go
+          {t("receive.remaining", {
+            pct: pct.toFixed(0),
+            done: bytes(total - left),
+            total: bytes(total),
+            codes: (info.total_codes ?? 0) - (info.remaining_codes ?? 0),
+            totalCodes: info.total_codes ?? 0,
+            left: info.remaining_codes ?? 0,
+          })}
         {:else if info.total}
           <!-- Continued from the inbox, before the first code is read again. -->
-          {info.done} of {info.total} parts are here. Waiting for the sender’s codes…
+          {t("receive.remaining.parts", { done: info.done, total: info.total })}
         {/if}
       </span>
       <span>
-        {#if rate > 0}{bytes(Math.round(rate))}/s · {duration(left / rate)} left{/if}
+        {#if rate > 0}{t("receive.rate", { rate: bytes(Math.round(rate)), left: duration(left / rate) })}{/if}
       </span>
     </div>
     {#if st?.resumeCode}
       <details>
-        <summary class="small">Stopped halfway? How to continue</summary>
+        <summary class="small">{t("receive.resume.summary")}</summary>
         <ResumeCode code={st.resumeCode} />
-        <p class="small muted">Progress is saved — you can leave and continue later from the Inbox.</p>
+        <p class="small muted">{t("receive.resume.saved")}</p>
       </details>
     {/if}
   </div>
 {:else if !error && !result}
-  <p class="muted">
-    Point the camera at the sender’s screen and keep the whole code in view — or pick a video recording of the screen.
-  </p>
+  <p class="muted">{t("receive.point")}</p>
 {/if}
 
 {#if result}
   {#if st?.already}
     <p class="small muted" data-testid="already-received">
-      <span class="badge ok">Already received</span> This transfer arrived in full before: this is the copy from your Inbox.
+      <span class="badge ok">{t("receive.already.badge")}</span> {t("receive.already.body")}
     </p>
   {/if}
   <div class="stack received-from" data-testid="received-from">{@render who()}</div>
   <Result {result} />
-  <p class="small muted">Kept in your <a href="#/inbox">Inbox</a> until you delete it.</p>
+  <p class="small muted">{t("receive.kept.before")}<a href="#/inbox">{t("receive.kept.link")}</a>{t("receive.kept.after")}</p>
 {/if}
 
 <style>

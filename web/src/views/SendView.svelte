@@ -5,6 +5,7 @@
   import { engine, onEngineEvent } from "../lib/engine";
   import type { SendItem, SendStarted } from "../lib/engine-types";
   import { bytes } from "../lib/format";
+  import { t } from "../lib/i18n.svelte";
   import { featureOn } from "../lib/prefs";
   import Camera from "./Camera.svelte";
   import Player from "./Player.svelte";
@@ -17,11 +18,11 @@
   }
 
   const DENSITIES = {
-    auto: { version: 0, ec: "L", label: "Automatic" },
-    low: { version: 15, ec: "M", label: "Low — small screens, older cameras" },
-    normal: { version: 25, ec: "L", label: "Normal" },
-    high: { version: 32, ec: "L", label: "High — large screens" },
-    max: { version: 40, ec: "L", label: "Max — screen recordings" },
+    auto: { version: 0, ec: "L", label: "send.density.auto" },
+    low: { version: 15, ec: "M", label: "send.density.low" },
+    normal: { version: 25, ec: "L", label: "send.density.normal" },
+    high: { version: 32, ec: "L", label: "send.density.high" },
+    max: { version: 40, ec: "L", label: "send.density.max" },
   } as const;
   type Density = keyof typeof DENSITIES;
 
@@ -84,7 +85,7 @@
   function takeOneTime(key: string): boolean {
     const owner = devices.find((d) => selected.includes(d.fingerprint) && d.pq && oneTimeBelongs(key, d.id));
     if (!owner) {
-      oneTimeError = "This one-time key belongs to none of the chosen devices (or to one known by its older keys only).";
+      oneTimeError = t("send.oneTime.error");
       return false;
     }
     oneTimeKeys = { ...oneTimeKeys, [owner.id]: key };
@@ -193,12 +194,10 @@
   <Player {info} {fps} {grid} onclose={() => (info = undefined)} />
 {/if}
 
-<h2>Send</h2>
-
 <div class="card">
   <div class="row tabs" role="tablist">
-    <button role="tab" class:primary={mode === "files"} aria-selected={mode === "files"} onclick={() => (mode = "files")}>Files & folders</button>
-    <button role="tab" class:primary={mode === "text"} aria-selected={mode === "text"} onclick={() => (mode = "text")}>Text</button>
+    <button role="tab" class:primary={mode === "files"} aria-selected={mode === "files"} onclick={() => (mode = "files")}>{t("send.files")}</button>
+    <button role="tab" class:primary={mode === "text"} aria-selected={mode === "text"} onclick={() => (mode = "text")}>{t("send.text")}</button>
   </div>
 
   {#if mode === "files"}
@@ -206,7 +205,7 @@
       class="drop"
       class:dragging
       role="region"
-      aria-label="Drop files here"
+      aria-label={t("send.dropLabel")}
       ondragover={(e) => {
         e.preventDefault();
         dragging = true;
@@ -214,14 +213,14 @@
       ondragleave={() => (dragging = false)}
       ondrop={onDrop}
     >
-      <p>Drop files or folders here</p>
+      <p>{t("send.dropHint")}</p>
       <div class="row">
         <label class="button">
-          Choose files
+          {t("send.chooseFiles")}
           <input type="file" multiple hidden onchange={(e) => addFiles(e.currentTarget.files)} />
         </label>
         <label class="button">
-          Choose folder
+          {t("send.chooseFolder")}
           <input type="file" hidden webkitdirectory onchange={(e) => addFiles(e.currentTarget.files)} />
         </label>
       </div>
@@ -233,7 +232,7 @@
             <span class="ellipsis">{item.path}</span>
             <span class="row">
               <span class="muted">{bytes(item.file.size)}</span>
-              <button class="danger" aria-label="Remove {item.path}" onclick={() => (items = items.filter((i) => i !== item))}>✕</button>
+              <button class="danger" aria-label={t("send.removeFile", { path: item.path })} onclick={() => (items = items.filter((i) => i !== item))}>✕</button>
             </span>
           </li>
         {/each}
@@ -241,27 +240,34 @@
     {/if}
   {:else}
     <label class="field">
-      <span>Text to send</span>
-      <textarea bind:value={text} placeholder="Paste or type anything…"></textarea>
+      <span>{t("send.textLabel")}</span>
+      <textarea bind:value={text} placeholder={t("send.textPlaceholder")}></textarea>
     </label>
   {/if}
-  <p class="muted small">Total: {bytes(total)}</p>
+  <p class="muted small">{t("send.total", { size: bytes(total) })}</p>
 </div>
 
-<div class="card">
-  <h3>Who can read it?</h3>
+<details class="card option" data-testid="who-can-read">
+  <summary>
+    <h3>{t("send.whoCanRead")}</h3>
+    {#if anyone || chosen.length === 0}
+      <span class="badge warn">{t("send.notEncrypted")}</span>
+    {:else}
+      <span class="badge ok">{t(chosen.length === 1 ? "send.summary.devices.one" : "send.summary.devices.other", { n: chosen.length })}</span>
+    {/if}
+  </summary>
   {#each devices as d (d.fingerprint)}
     <label class="check">
       <input type="checkbox" value={d.fingerprint} bind:group={selected} disabled={anyone} />
       <span>
         {d.name}
         {#if d.pq}
-          <span class="badge ok" title="Known with its post-quantum keys: encrypted with X25519 and ML-KEM together.">post-quantum</span>
+          <span class="badge ok" title={t("send.badge.pqTitle")}>{t("send.badge.pq")}</span>
         {:else}
-          <span class="badge warn" title="Known by an ID from before post-quantum keys: encrypted with X25519 alone.">older keys only</span>
+          <span class="badge warn" title={t("send.badge.olderTitle")}>{t("send.badge.older")}</span>
         {/if}
         {#if oneTimeKeys[d.id] && selected.includes(d.fingerprint)}
-          <span class="badge ok" data-testid="one-time-taken">one-time key ✓</span>
+          <span class="badge ok" data-testid="one-time-taken">{t("send.badge.oneTime")}</span>
         {/if}
         <span class="muted small mono">{d.fingerprint}</span>
       </span>
@@ -269,120 +275,114 @@
   {/each}
   {#if olderChosen.length}
     <p class="small warning" role="alert" data-testid="older-keys-warning">
-      <strong>Older encryption.</strong>
-      {olderChosen.join(", ")}
-      {olderChosen.length === 1 ? "is" : "are"} trusted with keys from before post-quantum ones, so this transfer will be
-      encrypted the older way only (no protection against a future quantum computer) — for every receiver of it. Have
-      {olderChosen.length === 1 ? "it" : "them"} show the device ID again and add it on the
-      <a href="#/devices">Devices</a> page.
+      <strong>{t("send.olderWarning.title")}</strong>
+      {t(olderChosen.length === 1 ? "send.olderWarning.one" : "send.olderWarning.other", { names: olderChosen.join(", ") })}
+      <a href="#/devices">{t("send.pair.link")}</a>{t("send.olderWarning.after")}
     </p>
   {/if}
   <label class="check">
     <input type="checkbox" bind:checked={anyone} />
-    <span>Anyone who sees the codes <span class="badge warn">not encrypted</span></span>
+    <span>{t("send.anyone")} <span class="badge warn">{t("send.notEncrypted")}</span></span>
   </label>
   {#if chosen.some((d) => d.pq)}
     <div class="stack forward" data-testid="forward-secrecy">
       <p class="small">
-        <strong>Forward secrecy</strong> (optional): if the receiver shows a one-time key (its Receive page, or
-        <code>qrsend recv --one-time-key</code>), read it here before sending. The receiver destroys that key once the
-        transfer has arrived, and a recording of the codes cannot be read later, not even with its device keys.
-        {#if chosen.length > 1}With several receivers, each shows its own key: read one after the other.{/if}
+        <strong>{t("send.forward.title")}</strong>{t("send.forward.before")}<code>qrsend recv --one-time-key</code>{t("send.forward.after")}
+        {#if chosen.length > 1}{t("send.forward.many")}{/if}
       </p>
       {#if oneTimeTaken.length}
         <p class="small" data-testid="one-time-state">
           {#if oneTimeWanted.length === 0}
-            <span class="badge ok">forward secrecy</span>
-            {chosen.length === 1 ? "The receiver's one-time key is read: nothing more to scan." : "The one-time key of every chosen receiver is read: nothing more to scan."}
+            <span class="badge ok">{t("send.oneTime.badgeOn")}</span>
+            {t(chosen.length === 1 ? "send.oneTime.done.one" : "send.oneTime.done.many")}
           {:else}
-            <span class="badge warn">not yet</span>
-            Read: {oneTimeTaken.join(", ")}. Still without a one-time key: {oneTimeWanted.join(", ")}. Each receiver shows
-            its own key, and the transfer has forward secrecy only once all of them are read.
+            <span class="badge warn">{t("send.oneTime.badgePending")}</span>
+            {t("send.oneTime.pending", { read: oneTimeTaken.join(", "), wanted: oneTimeWanted.join(", ") })}
           {/if}
         </p>
       {/if}
       {#if oneTimeWanted.length || oneTimeAgain}
         {#if oneTimeScan}
           <Camera ontexts={onOneTimeCodes} />
-          {#if oneTimeRead}<p class="small" data-testid="one-time-progress">{oneTimeRead.have} of {oneTimeRead.of} codes of the key read…</p>{/if}
-          <div class="row"><button onclick={() => (oneTimeScan = false)}>Stop scanning</button></div>
+          {#if oneTimeRead}<p class="small" data-testid="one-time-progress">{t("send.oneTime.progress", { have: oneTimeRead.have, of: oneTimeRead.of })}</p>{/if}
+          <div class="row"><button onclick={() => (oneTimeScan = false)}>{t("send.oneTime.stopScan")}</button></div>
         {:else}
           <div class="row">
             <button onclick={() => (oneTimeScan = true)}>
-              {oneTimeTaken.length && oneTimeWanted.length ? "Scan the next receiver's one-time key" : "Scan the receiver's one-time key"}
+              {oneTimeTaken.length && oneTimeWanted.length ? t("send.oneTime.scanNext") : t("send.oneTime.scan")}
             </button>
           </div>
         {/if}
         <label class="field">
-          <span>…or paste it</span>
+          <span>{t("send.oneTime.paste")}</span>
           <input type="text" bind:value={oneTimeText} placeholder="QSK1-…" data-testid="one-time-input" />
         </label>
-        <div class="row"><button disabled={!oneTimeText.trim()} onclick={() => takeOneTime(oneTimeText.trim())}>Use this key</button></div>
+        <div class="row"><button disabled={!oneTimeText.trim()} onclick={() => takeOneTime(oneTimeText.trim())}>{t("send.oneTime.use")}</button></div>
       {:else}
         <div class="row">
-          <button data-testid="one-time-again" onclick={() => (oneTimeAgain = true)}>Read a key again</button>
-          <span class="muted small">(only if a receiver has made a new one)</span>
+          <button data-testid="one-time-again" onclick={() => (oneTimeAgain = true)}>{t("send.oneTime.again")}</button>
+          <span class="muted small">{t("send.oneTime.againHint")}</span>
         </div>
       {/if}
       {#if oneTimeError}<p class="error" role="alert">{oneTimeError}</p>{/if}
     </div>
   {/if}
   {#if devices.length === 0}
-    <p class="muted small">To encrypt, first pair the receiving device on the <a href="#/devices">Devices</a> page.</p>
+    <p class="muted small">{t("send.pair.before")}<a href="#/devices">{t("send.pair.link")}</a>{t("send.pair.after")}</p>
   {/if}
-</div>
+</details>
 
-<div class="card">
-  <h3>Display</h3>
+<details class="card option" data-testid="display">
+  <summary>
+    <h3>{t("send.display")}</h3>
+    <span class="muted small">{t(DENSITIES[density].label)}</span>
+  </summary>
   <label class="field">
-    <span>Density</span>
+    <span>{t("send.density")}</span>
     <select bind:value={density} onchange={updateCapacity}>
       {#each Object.entries(DENSITIES) as [key, d]}
-        <option value={key}>{d.label}</option>
+        <option value={key}>{t(d.label)}</option>
       {/each}
     </select>
   </label>
   <label class="field">
-    <span>Speed: {fps} codes per second</span>
+    <span>{t("send.speed", { fps })}</span>
     <input type="range" min="2" max="20" step="1" bind:value={fps} />
   </label>
   <label class="field">
-    <span>Codes on screen</span>
+    <span>{t("send.codesOnScreen")}</span>
     <select bind:value={grid}>
       {#each GRIDS as g}
-        <option value={g}>{g === 0 ? "As many as fit the screen" : g === 1 ? "1" : `${g} × ${g}`}</option>
+        <option value={g}>{g === 0 ? t("send.gridFill") : g === 1 ? "1" : `${g} × ${g}`}</option>
       {/each}
     </select>
   </label>
   <p class="muted small">
     {#if perCode && grid}
-      {perCode} bytes per code · about {bytes(perCode * fps * grid * grid)}/s before losses
+      {t("send.capacity.rate", { n: perCode, rate: bytes(perCode * fps * grid * grid) })}
     {:else if perCode}
-      {perCode} bytes per code
+      {t("send.capacity.perCode", { n: perCode })}
     {:else}
-      The code size is chosen from the amount of data: small codes for small transfers.
+      {t("send.capacity.chosen")}
     {/if}
-    {#if grid !== 1}More codes at once need a sharp camera held close, or a screen recording.{/if}
+    {#if grid !== 1}{t("send.capacity.sharp")}{/if}
   </p>
-</div>
+</details>
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
 <p class="small muted">
   {#if featureOn("twoWay")}
-    Two-way transfer is on: the player will use this device’s camera to hear from the receiver.
+    {t("send.twoWayOn")}
   {/if}
-  <a href="#/preview">Feature preview</a>
+  <a href="#/preview">{t("app.featurePreview")}</a>
 </p>
 
 <details class="resume">
-  <summary class="small">Continuing a transfer that stopped halfway?</summary>
-  <p class="small muted">
-    Sending the same data again continues it by itself (if it was not encrypted for a device). To send only what the
-    receiver is missing, type in the resume code it shows (Inbox → How to continue):
-  </p>
+  <summary class="small">{t("send.resume.summary")}</summary>
+  <p class="small muted">{t("send.resume.body")}</p>
   <label class="field">
-    <span>Resume code</span>
+    <span>{t("send.resume.label")}</span>
     <input
       type="text"
       bind:value={resume}
@@ -397,9 +397,9 @@
 
 <button class="primary wide" disabled={!canSend} onclick={start}>
   {#if busy}
-    Preparing…{packed && packed.total ? ` ${Math.floor((packed.done / packed.total) * 100)}%` : ""}
+    {packed && packed.total ? t("send.preparingWith", { pct: Math.floor((packed.done / packed.total) * 100) }) : t("send.preparing")}
   {:else}
-    Start sending
+    {t("send.start")}
   {/if}
 </button>
 

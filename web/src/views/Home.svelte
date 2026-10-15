@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { engine } from "../lib/engine";
+  import { t } from "../lib/i18n.svelte";
 
   let pending = $state(0);
   onMount(async () => {
@@ -9,34 +10,29 @@
 </script>
 
 <section class="hero">
-  <h1>Send anything through QR codes</h1>
-  <p class="muted">
-    Text, files and whole folders travel as a stream of QR codes from one screen to another camera.
-    No network, no accounts — everything happens on your devices.
-  </p>
+  <h1>{t("home.title")}</h1>
+  <p class="muted">{t("home.intro")}</p>
 </section>
 
 <div class="actions">
-  <a class="button primary big" href="#/send">Send</a>
-  <a class="button big" href="#/receive">Receive</a>
+  <a class="button primary big" href="#/send">{t("nav.send")}</a>
+  <a class="button big" href="#/receive">{t("nav.receive")}</a>
 </div>
 
 {#if pending > 0}
-  <p class="center"><a href="#/inbox">{pending} unfinished transfer{pending === 1 ? "" : "s"} in your inbox</a></p>
+  <p class="center"><a href="#/inbox">{t(pending === 1 ? "home.pending.one" : "home.pending.other", { n: pending })}</a></p>
 {/if}
 
 <div class="card stack small">
-  <h3>How it works</h3>
+  <h3>{t("home.how")}</h3>
+  <p>{t("home.how.body")}</p>
   <p>
-    The sender shows an endless, fountain-coded stream of codes. The receiver only needs enough of them, in any order — missed
-    frames don’t matter, and long transfers can be paused and resumed.
+    {t("home.how.pair.before")}<a href="#/devices">{t("home.how.pair.link")}</a>{t("home.how.pair.after")}
   </p>
-  <p>
-    For private transfers, pair your devices once on the <a href="#/devices">Devices</a> page: data is then end-to-end
-    encrypted for the receiving device and signed by the sender.
+  <p class="muted">{t("home.how.offline")} <code>qrsend</code>{t("home.how.offline.end")}</p>
+  <p class="muted">
+    {t("home.how.preview.before")}<a href="#/preview">{t("home.how.preview.link")}</a>{t("home.how.preview.after")}
   </p>
-  <p class="muted">Works offline once loaded. Also available as a command-line tool: <code>qrsend</code>.</p>
-  <p class="muted">Curious about what is next? Turn on new features in the <a href="#/preview">Feature preview</a>.</p>
 </div>
 
 <style>

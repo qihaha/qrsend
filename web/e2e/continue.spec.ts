@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { WORK } from "./fixtures";
 import { broadcast, cameraFrom } from "./bridge";
+import { showSendOptions } from "./sections";
 
 // A transfer that stopped halfway. The receiver kept what it had (Inbox →
 // Continue); what does the sender do? It sends the same data again: for an
@@ -14,6 +15,7 @@ import { broadcast, cameraFrom } from "./bridge";
 async function send(sender: Page, file: string) {
   await sender.goto("./#/");
   await sender.goto("./#/send");
+  await showSendOptions(sender);
   await sender.locator('input[type="file"]').first().setInputFiles(file);
   await sender.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();
   await sender.getByLabel("Density").selectOption("low");
@@ -37,7 +39,7 @@ test("an unfinished transfer continues when the sender sends the same data again
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1000, height: 760 }, acceptDownloads: true });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1000, height: 760 }, acceptDownloads: true });
     const sender = await context.newPage();
     const receiver = await context.newPage();
     await cameraFrom(receiver, "to-receiver");
@@ -106,7 +108,7 @@ test("a receiver waiting for one transfer can take the one being shown instead",
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1000, height: 760 }, acceptDownloads: true });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1000, height: 760 }, acceptDownloads: true });
     const sender = await context.newPage();
     const receiver = await context.newPage();
     await cameraFrom(receiver, "to-receiver");
@@ -139,7 +141,7 @@ test("the receiver's resume code, typed into the sender, sends only what is miss
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   });
   try {
-    const context = await browser.newContext({ baseURL, permissions: ["camera"], viewport: { width: 1000, height: 760 }, acceptDownloads: true });
+    const context = await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"], viewport: { width: 1000, height: 760 }, acceptDownloads: true });
     const sender = await context.newPage();
     const receiver = await context.newPage();
     await cameraFrom(receiver, "to-receiver");
@@ -160,6 +162,7 @@ test("the receiver's resume code, typed into the sender, sends only what is miss
     const sendWith = async (what: string, resume: string) => {
       await sender.goto("./#/");
       await sender.goto("./#/send");
+      await showSendOptions(sender);
       await sender.locator('input[type="file"]').first().setInputFiles(what);
       await sender.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();
       await sender.getByLabel("Density").selectOption("low");

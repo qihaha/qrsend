@@ -1,7 +1,9 @@
 <script lang="ts">
   import { PREVIEW_FEATURES, featureChoice, setFeature, type FeatureId, type PreviewFeature } from "../lib/prefs";
+  import { t } from "../lib/i18n.svelte";
 
   const features: readonly PreviewFeature[] = PREVIEW_FEATURES;
+  const side = (key: string) => t("preview.side." + key);
   /** Per feature: "" when off, otherwise the way it is on. */
   let chosen = $state(Object.fromEntries(features.map((f) => [f.id, featureChoice(f.id as FeatureId)])) as Record<string, string>);
 
@@ -11,11 +13,8 @@
   }
 </script>
 
-<h2>Feature preview</h2>
-<p class="muted">
-  New ways of transferring that are still being worked on. Everything here is off unless you turn it on; with all of it
-  off, QRSend works exactly as before. The choice is remembered in this browser.
-</p>
+<h2>{t("preview.title")}</h2>
+<p class="muted">{t("preview.intro")}</p>
 
 {#each features as feature (feature.id)}
   <div class="card stack">
@@ -26,13 +25,13 @@
            where the two do not fit side by side. -->
       <div class="feature choice">
         <span class="name">
-          <strong>{feature.title}</strong>
-          <span class="small muted">when {feature.side}</span>
+          <strong>{t(feature.title)}</strong>
+          <span class="small muted">{t("preview.when", { side: side(feature.side) })}</span>
         </span>
-        <select aria-label={feature.title} value={chosen[feature.id]} onchange={(e) => choose(feature.id, e.currentTarget.value)}>
-          <option value="">Off</option>
+        <select aria-label={t(feature.title)} value={chosen[feature.id]} onchange={(e) => choose(feature.id, e.currentTarget.value)}>
+          <option value="">{t("preview.off")}</option>
           {#each feature.choices as choice (choice.value)}
-            <option value={choice.value}>{choice.label}</option>
+            <option value={choice.value}>{t(choice.label)}</option>
           {/each}
         </select>
       </div>
@@ -40,22 +39,22 @@
       <label class="feature">
         <input type="checkbox" checked={chosen[feature.id] !== ""} onchange={(e) => choose(feature.id, e.currentTarget.checked ? "1" : "")} />
         <span>
-          <strong>{feature.title}</strong>
-          <span class="badge">{chosen[feature.id] ? "On" : "Off"}</span>
-          <span class="small muted">when {feature.side}</span>
+          <strong>{t(feature.title)}</strong>
+          <span class="badge">{chosen[feature.id] ? t("preview.on") : t("preview.off")}</span>
+          <span class="small muted">{t("preview.when", { side: side(feature.side) })}</span>
         </span>
       </label>
     {/if}
-    <p class="small">{feature.summary}</p>
+    <p class="small">{t(feature.summary)}</p>
     <ol class="small muted">
       {#each feature.steps as step}
-        <li>{step}</li>
+        <li>{t(step)}</li>
       {/each}
     </ol>
   </div>
 {/each}
 
-<p class="small muted">Previews can change or disappear. A receiver that does not know a preview feature still receives the transfer the usual way.</p>
+<p class="small muted">{t("preview.outro")}</p>
 
 <style>
   .feature {

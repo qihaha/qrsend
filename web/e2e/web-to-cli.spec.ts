@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { WORK, cli, cliBoth, hasCli, readIds } from "./fixtures";
+import { showSendOptions } from "./sections";
 
 test.skip(!hasCli, "qrsend CLI binary not built");
 
@@ -32,6 +33,7 @@ async function captureFrames(page: Page, dir: string, count: number): Promise<nu
 test("web → CLI: frames rendered by the browser decode in the CLI", async ({ page }) => {
   const message = "Sent from the browser 🌐";
   await page.goto("./#/send");
+  await showSendOptions(page);
   await page.getByRole("tab", { name: "Text" }).click();
   await page.getByPlaceholder("Paste or type anything…").fill(message);
   await page.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();
@@ -46,6 +48,7 @@ test("web → CLI: frames rendered by the browser decode in the CLI", async ({ p
 test("web → CLI: files in a 3×3 grid with automatic code size", async ({ page }) => {
   const data = Buffer.from("grid ".repeat(4000));
   await page.goto("./#/send");
+  await showSendOptions(page);
   await page.locator('input[type="file"]').first().setInputFiles({ name: "grid.txt", mimeType: "text/plain", buffer: data });
   await page.getByRole("checkbox", { name: /Anyone who sees the codes/ }).check();
   await page.getByLabel("Codes on screen").selectOption("3");
@@ -72,6 +75,7 @@ test("web → CLI: encrypted for a paired device and signed by the browser's key
   cli(["devices", "add", browserId, "--name", "browser", "--yes"], "cli");
 
   await page.goto("./#/send");
+  await showSendOptions(page);
   await page.getByRole("tab", { name: "Text" }).click();
   await page.getByPlaceholder("Paste or type anything…").fill(message);
   await page.getByRole("checkbox", { name: /cli/ }).check();
@@ -127,6 +131,7 @@ test("web → CLI: forward secrecy with the receiver's one-time key", async ({ p
   expect(key.length).toBeGreaterThan(1500);
 
   await page.goto("./#/send");
+  await showSendOptions(page);
   await page.getByRole("tab", { name: "Text" }).click();
   await page.getByPlaceholder("Paste or type anything…").fill(message);
   await page.getByRole("checkbox", { name: new RegExp(device) }).check();
@@ -179,7 +184,7 @@ test("web → CLI: the CLI connects to the sending browser over the network", as
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--allow-loopback-in-peer-connection"],
   });
   try {
-    const page = await (await browser.newContext({ baseURL, permissions: ["camera"] })).newPage();
+    const page = await (await browser.newContext({ locale: "en-US", baseURL, permissions: ["camera"] })).newPage();
     // What the page logs about the connection, to print if it fails.
     const said: string[] = [];
     await page.addInitScript(() => localStorage.setItem("qrsend.debug.log", "1"));
@@ -189,6 +194,7 @@ test("web → CLI: the CLI connects to the sending browser over the network", as
     await page.goto("./#/preview");
     await page.getByRole("combobox", { name: /Local network boost/ }).selectOption("wifi");
     await page.goto("./#/send");
+    await showSendOptions(page);
     await page.getByRole("tab", { name: "Text" }).click();
     // Far more than the pictures taken below can carry.
     const long = Array.from({ length: 60_000 }, () => Math.random().toString(36).slice(2)).join(" ");
@@ -222,6 +228,7 @@ test("web → CLI: color codes are told apart", async ({ page }) => {
   await page.goto("./#/preview");
   await page.getByRole("checkbox", { name: /Color codes/ }).check();
   await page.goto("./#/send");
+  await showSendOptions(page);
   await page.getByRole("tab", { name: "Text" }).click();
   const long = Array.from({ length: 1500 }, () => Math.random().toString(36).slice(2)).join(" ");
   await page.getByPlaceholder("Paste or type anything…").fill(long);
