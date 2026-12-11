@@ -2,8 +2,8 @@
 // text using `t(...)` in a template re-renders when the language is changed.
 // The catalogs and the plain helpers live in `./i18n/index.ts`.
 //
-// A language the user picked is remembered in this browser; otherwise the
-// browser's own languages decide (with English when none of them is one we
+// A language chosen before is remembered in this browser; otherwise the
+// browser's own languages decide (with Chinese when none of them is one we
 // speak).
 import { detectLocale, isLocale, setActiveLocale, translate, type Locale, type MessageParams } from "./i18n/index";
 

@@ -17,7 +17,6 @@ export const zhCN: Messages = {
   "app.logSelect": "在下方选中并复制",
   "app.featurePreview": "功能预览",
   "app.storage": "存储",
-  "app.language": "语言",
 
   // Home.
   "home.title": "用 QR 码发送任何内容",
@@ -508,7 +507,4 @@ export const zhCN: Messages = {
   "err.videoCannotPlay": "此视频无法在这个浏览器中播放。",
 
   // The language selector.
-  "lang.label": "语言",
-  "lang.en": "English",
-  "lang.zhCN": "简体中文",
 };

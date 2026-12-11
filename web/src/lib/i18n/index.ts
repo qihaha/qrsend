@@ -11,11 +11,8 @@ export type { Messages } from "./en";
 
 export type Locale = "en" | "zh-CN";
 
-/** The languages the app offers, in the order the selector shows them. */
-export const LOCALES: readonly Locale[] = ["en", "zh-CN"];
-
 /** What a browser with no known language gets, and the catalog everything falls back to. */
-export const DEFAULT_LOCALE: Locale = "en";
+export const DEFAULT_LOCALE: Locale = "zh-CN";
 
 export type MessageParams = Record<string, string | number>;
 
@@ -53,6 +50,7 @@ export function detectLocale(): Locale {
   for (const tag of wanted) {
     const lower = (tag ?? "").toLowerCase();
     if (lower === "zh" || lower.startsWith("zh-") || lower.startsWith("zh_")) return "zh-CN";
+    if (lower === "en" || lower.startsWith("en-") || lower.startsWith("en_")) return "en";
   }
   return DEFAULT_LOCALE;
 }

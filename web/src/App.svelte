@@ -8,10 +8,7 @@
   import StorageView from "./views/StorageView.svelte";
   import { log, logLines, logText } from "./lib/log";
   import { reloadForUpdate } from "./lib/update";
-  import { locale, setLocale, t } from "./lib/i18n.svelte";
-  import { LOCALES, type Locale } from "./lib/i18n/index";
-
-  const LANGUAGE_LABEL: Record<Locale, string> = { en: "lang.en", "zh-CN": "lang.zhCN" };
+  import { t } from "./lib/i18n.svelte";
 
   function parse() {
     const [path, query = ""] = location.hash.replace(/^#/, "").split("?");
@@ -101,18 +98,6 @@
       <button class="copy" onclick={copyLog} data-testid="copy-log" title={t("app.copyLogTitle")}>
         {logCopied || t("app.copyLog")}
       </button>
-      <label class="lang">
-        <select
-          data-testid="language"
-          aria-label={t("app.language")}
-          value={locale()}
-          onchange={(e) => setLocale(e.currentTarget.value as Locale)}
-        >
-          {#each LOCALES as l}
-            <option value={l}>{t(LANGUAGE_LABEL[l])}</option>
-          {/each}
-        </select>
-      </label>
     </div>
   </header>
 
@@ -271,18 +256,6 @@
     color: var(--text);
     background: var(--surface-2);
   }
-  .extra .lang {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px 12px 2px;
-  }
-  .extra .lang select {
-    width: 100%;
-    min-height: 36px;
-    padding: 4px 8px;
-    font-size: 0.9rem;
-  }
   /* A narrow screen (a phone): the sidebar becomes the top bar again — a
      vertical strip would take room the codes want — and the secondary group
      moves to a second row of it. */
@@ -330,18 +303,6 @@
       width: auto;
       min-height: 34px;
       padding: 6px 8px;
-      font-size: 0.85rem;
-    }
-    .extra .lang {
-      flex-direction: row;
-      align-items: center;
-      gap: 6px;
-      padding: 0;
-    }
-    .extra .lang select {
-      width: auto;
-      min-height: 34px;
-      padding: 4px 6px;
       font-size: 0.85rem;
     }
   }

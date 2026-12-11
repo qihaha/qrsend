@@ -22,7 +22,6 @@ export const en = {
   "app.logSelect": "Select and copy it below",
   "app.featurePreview": "Feature preview",
   "app.storage": "Storage",
-  "app.language": "Language",
 
   // Home.
   "home.title": "Send anything through QR codes",
@@ -539,9 +538,6 @@ export const en = {
   "err.videoCannotPlay": "This video cannot be played in this browser.",
 
   // The language selector.
-  "lang.label": "Language",
-  "lang.en": "English",
-  "lang.zhCN": "简体中文",
 };
 
 export type Messages = typeof en;
