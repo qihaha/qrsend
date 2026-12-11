@@ -10,22 +10,20 @@
 
   let { code }: { code: string } = $props();
 
-  const command = $derived(`qrsend send --resume ${code}`);
   let qr = $state("");
-  let copied = $state("");
+  let copied = $state(false);
   $effect(() => {
-    const text = command;
     ready()
-      .then(() => (qr = toDataUrl(renderText(text), 4)))
+      .then(() => (qr = toDataUrl(renderText(code), 4)))
       .catch(() => (qr = ""));
   });
 
-  async function copy(what: string, text: string) {
+  async function copy() {
     try {
-      await copyText(text);
-      copied = what;
+      await copyText(code);
+      copied = true;
     } catch {
-      copied = "";
+      copied = false;
     }
   }
 </script>
@@ -34,15 +32,11 @@
   <p class="small">
     <strong>{t("resume.browser.title")}</strong> {t("resume.browser.body")}
   </p>
-  <p class="small">
-    <strong>{t("resume.cli.title")}</strong> {t("resume.cli.body")}
-  </p>
-  <p class="code mono" data-testid="resume-text">qrsend send --resume <span class="value">{code}</span></p>
+  <p class="code mono" data-testid="resume-text">{code}</p>
   <div class="row">
     {#if qr}<img src={qr} alt={t("resume.qrAlt")} />{/if}
     <div class="stack">
-      <button onclick={() => copy("code", code)}>{copied === "code" ? t("resume.copied") : t("resume.copyCode")}</button>
-      <button onclick={() => copy("command", command)}>{copied === "command" ? t("resume.copied") : t("resume.copyCommand")}</button>
+      <button onclick={copy}>{copied ? t("resume.copied") : t("resume.copyCode")}</button>
     </div>
   </div>
 </div>
@@ -53,11 +47,6 @@
     font-size: 1.05rem;
     overflow-wrap: anywhere;
     user-select: all;
-  }
-  .value {
-    font-size: 1.35rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
   }
   img {
     width: 132px;

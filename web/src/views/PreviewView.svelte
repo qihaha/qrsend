@@ -14,7 +14,7 @@
 </script>
 
 <h2>{t("preview.title")}</h2>
-<p class="muted">{t("preview.intro")}</p>
+<p class="muted">{t("preview.intro", { name: t("app.name") })}</p>
 
 {#each features as feature (feature.id)}
   <div class="card stack">

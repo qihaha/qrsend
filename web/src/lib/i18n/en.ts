@@ -13,13 +13,13 @@ export const en = {
   "nav.receive": "Receive",
   "nav.inbox": "Inbox",
   "nav.devices": "Devices",
-  "app.updateReady": "A new version of QRSend is ready.",
+  "app.name": "QR Transfer",
+  "app.updateReady": "A new version of {name} is ready.",
   "app.reload": "Reload",
   "app.copyLog": "Copy log",
   "app.copyLogTitle": "What happened when, without file names, contents, IDs or addresses: for a bug report",
   "app.logCopied": "Copied ({lines} lines)",
   "app.logSelect": "Select and copy it below",
-  "app.openSource": "is open source (Apache-2.0). Nothing you send or receive leaves your devices.",
   "app.featurePreview": "Feature preview",
   "app.storage": "Storage",
   "app.language": "Language",
@@ -37,8 +37,7 @@ export const en = {
   "home.how.pair.link": "Devices",
   "home.how.pair.after":
     " page: data is then end-to-end encrypted for the receiving device and signed by the sender.",
-  "home.how.offline": "Works offline once loaded. Also available as a command-line tool:",
-  "home.how.offline.end": ".",
+  "home.how.offline": "Works offline once loaded.",
   "home.how.preview.before": "Curious about what is next? Turn on new features in the ",
   "home.how.preview.link": "Feature preview",
   "home.how.preview.after": ".",
@@ -72,9 +71,7 @@ export const en = {
   "send.summary.devices.other": "{n} devices",
   "send.forward.title": "Forward secrecy",
   "send.forward.before":
-    "(optional): if the receiver shows a one-time key (its Receive page, or ",
-  "send.forward.after":
-    "), read it here before sending. The receiver destroys that key once the transfer has arrived, and a recording of the codes cannot be read later, not even with its device keys.",
+    "(optional): if the receiver shows a one-time key on its Receive page, read it here before sending. The receiver destroys that key once the transfer has arrived, and a recording of the codes cannot be read later, not even with its device keys.",
   "send.forward.many": "With several receivers, each shows its own key: read one after the other.",
   "send.oneTime.badgeOn": "forward secrecy",
   "send.oneTime.badgePending": "not yet",
@@ -150,10 +147,7 @@ export const en = {
   "receive.colors.advice":
     "The sender shows color codes, but this camera does not tell the colors apart. The transfer still arrives, more slowly than it could: turning off Color codes on the sender is faster.",
   "receive.openUnreached":
-    "The sender (a command-line program) offers a network connection, but it could not be reached. Most often a firewall on the sender turns the connection away (the sender says so when it starts, where it can tell); the two devices may also be on different networks. The camera carries on.",
-  "receive.tcp.before":
-    "The sender (a command-line program) offers a network connection, but only to another command-line receiver (",
-  "receive.tcp.after": "). The camera carries on.",
+    "The sender offers a network connection, but it could not be reached. Most often a firewall on the sender turns the connection away (the sender says so when it starts, where it can tell); the two devices may also be on different networks. The camera carries on.",
   "receive.foreign.title": "The sender is showing another transfer",
   "receive.foreign.body": "({shown}), not the one this page is waiting for ({waiting}). Its codes are passed over.",
   "receive.foreign.hint":
@@ -284,8 +278,7 @@ export const en = {
   "devices.legacyStore":
     "This browser cannot keep these keys in its protected key store; they are stored as site data.",
   "devices.showTo.before":
-    "To receive encrypted transfers, show {what} to the sending device (Devices → Scan, or ",
-  "devices.showTo.after": ") and check that it displays the same fingerprint.",
+    "To receive encrypted transfers, show {what} to the sending device (Devices → Scan) and check that it displays the same fingerprint.",
   "devices.showTo.code": "this code",
   "devices.showTo.codes": "these codes",
   "devices.showTo.many":
@@ -328,6 +321,7 @@ export const en = {
   "devices.stopScanning": "Stop scanning",
   "devices.scan": "Scan its QR code",
   "devices.pasteLabel": "…or paste its ID",
+  "devices.idPlaceholder": "Device ID…",
   "devices.check": "Check",
   "devices.trustNote": "{name} was trusted already; it now has post-quantum keys here as well.",
 
@@ -347,8 +341,8 @@ export const en = {
   // Storage.
   "storage.title": "Storage",
   "storage.intro":
-    "What QRSend keeps in this browser, and the room each thing takes. Pick what to delete, or all of it.",
-  "storage.total.before": "QRSend keeps ",
+    "What {name} keeps in this browser, and the room each thing takes. Pick what to delete, or all of it.",
+  "storage.total.before": "{name} keeps ",
   "storage.total.after": " in this browser.",
   "storage.received": "Received, complete · {when}",
   "storage.unfinished": "Received in part ({done} of {total}) · {when}",
@@ -378,7 +372,7 @@ export const en = {
   // Feature preview.
   "preview.title": "Feature preview",
   "preview.intro":
-    "New ways of transferring that are still being worked on. Everything here is off unless you turn it on; with all of it off, QRSend works exactly as before. The choice is remembered in this browser.",
+    "New ways of transferring that are still being worked on. Everything here is off unless you turn it on; with all of it off, {name} works exactly as before. The choice is remembered in this browser.",
   "preview.when": "when {side}",
   "preview.side.sending": "sending",
   "preview.side.receiving": "receiving",
@@ -456,7 +450,7 @@ export const en = {
   "camera.denied": "Camera access was denied. Allow it in the browser settings and try again.",
   "camera.insecure": "This page cannot use the camera.",
   "camera.insecureHint":
-    "Browsers allow the camera and screen capture only over HTTPS or on localhost. This page was opened over plain HTTP — a LAN address such as http://192.168.1.5. Open QRSend over HTTPS, or use a video file instead.",
+    "Browsers allow the camera and screen capture only over HTTPS or on localhost. This page was opened over plain HTTP — a LAN address such as http://192.168.1.5. Open {name} over HTTPS, or use a video file instead.",
   "camera.cannotOpen": "Cannot open the camera: {error}",
   "camera.cannotCapture": "Cannot capture the screen: {error}",
   "camera.reachedEnd": "Reached the end of {name}.",
@@ -499,14 +493,11 @@ export const en = {
   "result.preparingZip": "Preparing the ZIP…",
 
   // Resume code.
-  "resume.browser.title": "From a browser:",
+  "resume.browser.title": "On the sending device:",
   "resume.browser.body":
-    "send the very same data again, unchanged. It is the same transfer, and this device carries on where it stopped. (Not if it was encrypted for a device: that has to be received from the start.)",
-  "resume.cli.title": "From the command line:",
-  "resume.cli.body": "run this on the sending computer to send only what is missing.",
-  "resume.qrAlt": "The resume command as a QR code",
+    "open the Send page and enter this code to send only what is missing. If the transfer was encrypted for a device, it has to be received from the start.",
+  "resume.qrAlt": "The resume code as a QR code",
   "resume.copyCode": "Copy code",
-  "resume.copyCommand": "Copy command",
   "resume.copied": "Copied",
 
   // A code shown to the other device's camera.

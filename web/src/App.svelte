@@ -20,6 +20,9 @@
 
   let route = $state(parse());
   $effect(() => log("app", "page", { path: route.path }));
+  $effect(() => {
+    document.title = t("app.name");
+  });
 
   // The diagnostic log, for pasting into a bug report. Where the clipboard
   // is out of reach, it is shown instead, to be selected by hand.
@@ -82,7 +85,7 @@
   <header>
     <a class="brand" href="#/">
       <img src="./icon.svg" alt="" width="28" height="28" />
-      QRSend
+      {t("app.name")}
     </a>
     <nav>
       {#each nav as item}
@@ -136,19 +139,16 @@
 
     {#if updateReady}
       <div class="update" role="status">
-        <span>{t("app.updateReady")}</span>
+        <span>{t("app.updateReady", { name: t("app.name") })}</span>
         <button class="primary" onclick={() => location.reload()}>{t("app.reload")}</button>
       </div>
     {/if}
 
-    <footer class="small muted">
-      <p>
-        <a href="https://github.com/igarinpiano/qrsend">QRSend</a> {t("app.openSource")}
-      </p>
-      {#if logShown}
+    {#if logShown}
+      <footer class="small muted">
         <textarea class="log" readonly rows="8" data-testid="log-text" onfocus={(e) => e.currentTarget.select()}>{logShown}</textarea>
-      {/if}
-    </footer>
+      </footer>
+    {/if}
   </div>
 </div>
 
@@ -228,9 +228,6 @@
     max-width: 760px;
     margin: 0 auto;
     padding: 0 16px 32px;
-  }
-  footer p {
-    margin: 0 0 4px;
   }
   .log {
     width: 100%;

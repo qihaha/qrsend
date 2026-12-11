@@ -11,7 +11,7 @@
   let message = $state("");
   let entries = $state<FileEntry[]>([]);
   let busy = $state(false);
-  const name = $derived(`qrsend-${result.session}`);
+  const name = $derived(`transfer-${result.session}`);
   const files = $derived(entries.filter((e) => !e.dir));
 
   onMount(async () => {

@@ -8,13 +8,13 @@ export const zhCN: Messages = {
   "nav.receive": "接收",
   "nav.inbox": "收件箱",
   "nav.devices": "设备",
-  "app.updateReady": "新版本的 QRSend 已就绪。",
+  "app.name": "二维码传输",
+  "app.updateReady": "新版本的 {name} 已就绪。",
   "app.reload": "重新加载",
   "app.copyLog": "复制日志",
   "app.copyLogTitle": "记录发生的时间与过程，不含文件名、内容、ID 或地址：用于提交问题报告",
   "app.logCopied": "已复制（{lines} 行）",
   "app.logSelect": "在下方选中并复制",
-  "app.openSource": "是开源软件（Apache-2.0）。你发送或接收的内容都不会离开你的设备。",
   "app.featurePreview": "功能预览",
   "app.storage": "存储",
   "app.language": "语言",
@@ -31,8 +31,7 @@ export const zhCN: Messages = {
   "home.how.pair.before": "若要私密传输，请先在",
   "home.how.pair.link": "设备",
   "home.how.pair.after": "页面配对设备：数据随后会为接收设备进行端到端加密，并由发送方签名。",
-  "home.how.offline": "加载后可离线使用。也提供命令行工具：",
-  "home.how.offline.end": "。",
+  "home.how.offline": "加载后可离线使用。",
   "home.how.preview.before": "想知道接下来有什么？在",
   "home.how.preview.link": "功能预览",
   "home.how.preview.after": "中开启新功能。",
@@ -65,9 +64,8 @@ export const zhCN: Messages = {
   "send.summary.devices.one": "{n} 台设备",
   "send.summary.devices.other": "{n} 台设备",
   "send.forward.title": "前向保密",
-  "send.forward.before": "（可选）：如果接收方显示了一次性密钥（其接收页面，或 ",
-  "send.forward.after":
-    "），请在发送前于此处读取它。传输到达后接收方会销毁该密钥，此后即使拥有其设备密钥，也无法再解读这些码的录像。",
+  "send.forward.before":
+    "（可选）：如果接收方在其接收页面显示了一次性密钥，请在发送前于此处读取它。传输到达后接收方会销毁该密钥，此后即使拥有其设备密钥，也无法再解读这些码的录像。",
   "send.forward.many": "有多个接收方时，每个都会显示自己的密钥：依次读取。",
   "send.oneTime.badgeOn": "前向保密",
   "send.oneTime.badgePending": "尚未完成",
@@ -142,9 +140,7 @@ export const zhCN: Messages = {
   "receive.colors.advice":
     "发送方显示的是彩色码，但这台相机分辨不出这些颜色。传输仍会到达，只是比本可以的速度更慢：在发送方关闭“彩色码”会更快。",
   "receive.openUnreached":
-    "发送方（一个命令行程序）提供了网络连接，但无法连上它。最常见的原因是发送方的防火墙拒绝了连接（发送方在能判断时会在启动时说明）；两台设备也可能不在同一网络。相机继续接收。",
-  "receive.tcp.before": "发送方（一个命令行程序）提供了网络连接，但只面向另一个命令行接收端（",
-  "receive.tcp.after": "）。相机继续接收。",
+    "发送方提供了网络连接，但无法连上它。最常见的原因是发送方的防火墙拒绝了连接（发送方在能判断时会在启动时说明）；两台设备也可能不在同一网络。相机继续接收。",
   "receive.foreign.title": "发送方正在显示另一个传输",
   "receive.foreign.body": "（{shown}），而不是本页面正在等待的那个（{waiting}）。它的码会被忽略。",
   "receive.foreign.hint":
@@ -267,8 +263,7 @@ export const zhCN: Messages = {
   "devices.olderWarning.body":
     "这是本设备仅含旧密钥的样子。获得此 ID 的设备发往这里的传输只会以旧方式加密（无法抵御未来的量子计算机），它校验本设备签名时也只会用旧方式。请仅把它用于无法读取完整 ID 的设备，并在对方可以读取后补上完整 ID。",
   "devices.legacyStore": "此浏览器无法把这些密钥保存在受保护的密钥库中；它们会作为站点数据保存。",
-  "devices.showTo.before": "要接收加密传输，请把{what}展示给发送设备（设备 → 扫描，或 ",
-  "devices.showTo.after": "），并确认它显示相同的指纹。",
+  "devices.showTo.before": "要接收加密传输，请把{what}展示给发送设备（设备 → 扫描），并确认它显示相同的指纹。",
   "devices.showTo.code": "这个码",
   "devices.showTo.codes": "这些码",
   "devices.showTo.many": "该 ID 含有后量子密钥，需要 {n} 个码，依次显示；读取方可以按任意顺序收取。",
@@ -309,6 +304,7 @@ export const zhCN: Messages = {
   "devices.stopScanning": "停止扫描",
   "devices.scan": "扫描它的 QR 码",
   "devices.pasteLabel": "…或粘贴它的 ID",
+  "devices.idPlaceholder": "设备 ID…",
   "devices.check": "检查",
   "devices.trustNote": "{name} 此前已被信任；现在这里也记录了它的后量子密钥。",
 
@@ -327,8 +323,8 @@ export const zhCN: Messages = {
 
   // Storage.
   "storage.title": "存储",
-  "storage.intro": "QRSend 在这个浏览器中保存的内容，以及每项占用的空间。勾选要删除的项，或全部删除。",
-  "storage.total.before": "QRSend 在这个浏览器中占用 ",
+  "storage.intro": "{name} 在这个浏览器中保存的内容，以及每项占用的空间。勾选要删除的项，或全部删除。",
+  "storage.total.before": "{name} 在这个浏览器中占用 ",
   "storage.total.after": "。",
   "storage.received": "已接收，完整 · {when}",
   "storage.unfinished": "已接收部分（{done}/{total}）· {when}",
@@ -357,7 +353,7 @@ export const zhCN: Messages = {
   // Feature preview.
   "preview.title": "功能预览",
   "preview.intro":
-    "仍在开发中的新传输方式。除非你亲自打开，否则这里的一切都是关闭的；全部关闭时，QRSend 的表现与以往完全一致。选择会在这个浏览器中记住。",
+    "仍在开发中的新传输方式。除非你亲自打开，否则这里的一切都是关闭的；全部关闭时，{name} 的表现与以往完全一致。选择会在这个浏览器中记住。",
   "preview.when": "在{side}时",
   "preview.side.sending": "发送",
   "preview.side.receiving": "接收",
@@ -424,7 +420,7 @@ export const zhCN: Messages = {
   "camera.denied": "相机权限被拒绝。请在浏览器设置中允许它，然后重试。",
   "camera.insecure": "此页面无法使用相机。",
   "camera.insecureHint":
-    "浏览器只在 HTTPS 或 localhost 下允许使用相机和屏幕捕获。本页是通过普通 HTTP 打开的（例如局域网地址 http://192.168.1.5）。请改用 HTTPS 打开 QRSend，或改用视频文件。",
+    "浏览器只在 HTTPS 或 localhost 下允许使用相机和屏幕捕获。本页是通过普通 HTTP 打开的（例如局域网地址 http://192.168.1.5）。请改用 HTTPS 打开 {name}，或改用视频文件。",
   "camera.cannotOpen": "无法打开相机：{error}",
   "camera.cannotCapture": "无法捕获屏幕：{error}",
   "camera.reachedEnd": "已到 {name} 的末尾。",
@@ -467,14 +463,11 @@ export const zhCN: Messages = {
   "result.preparingZip": "正在准备 ZIP…",
 
   // Resume code.
-  "resume.browser.title": "在浏览器中：",
+  "resume.browser.title": "在发送设备上：",
   "resume.browser.body":
-    "原样再次发送完全相同的数据。这就是同一个传输，本设备会从停下的地方继续。（若它是为某台设备加密的则不行：那种必须从头接收。）",
-  "resume.cli.title": "在命令行中：",
-  "resume.cli.body": "在发送方的电脑上运行这条命令，只发送缺少的部分。",
-  "resume.qrAlt": "续传命令的 QR 码",
+    "打开“发送”页面并输入此续传码，即可只发送缺少的部分。若传输是为某台设备加密的，则必须从头接收。",
+  "resume.qrAlt": "续传码的 QR 码",
   "resume.copyCode": "复制续传码",
-  "resume.copyCommand": "复制命令",
   "resume.copied": "已复制",
 
   // A code shown to the other device's camera.

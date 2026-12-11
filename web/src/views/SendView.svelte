@@ -287,7 +287,7 @@
   {#if chosen.some((d) => d.pq)}
     <div class="stack forward" data-testid="forward-secrecy">
       <p class="small">
-        <strong>{t("send.forward.title")}</strong>{t("send.forward.before")}<code>qrsend recv --one-time-key</code>{t("send.forward.after")}
+        <strong>{t("send.forward.title")}</strong>{t("send.forward.before")}
         {#if chosen.length > 1}{t("send.forward.many")}{/if}
       </p>
       {#if oneTimeTaken.length}

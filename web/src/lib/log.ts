@@ -7,6 +7,8 @@
 // log is also kept in this browser's storage, so that it can still be copied
 // after a reload.
 
+import { activeLocale, translate } from "./i18n/index";
+
 declare const __APP_VERSION__: string;
 declare const __BUILD_TIME__: string;
 
@@ -47,7 +49,7 @@ export function log(area: string, what: string, data: Record<string, Value> = {}
     .map(([k, v]) => `${k}=${show(v)}`)
     .join(" ");
   lines.push(`${at} ${area.padEnd(6)} ${what}${details ? `  ${details}` : ""}`);
-  if (mirrored) console.debug(`[qrsend] ${lines[lines.length - 1]}`);
+  if (mirrored) console.debug(`[qr-transfer] ${lines[lines.length - 1]}`);
   if (lines.length > MAX_LINES) {
     lines.splice(KEEP_FIRST, 1);
     dropped++;
@@ -79,7 +81,7 @@ function header(): string[] {
   }
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { effectiveType?: string; type?: string } };
   return [
-    `QRSend ${__APP_VERSION__} (built ${__BUILD_TIME__}) · log of ${beganAt.toISOString()}`,
+    `${translate(activeLocale(), "app.name")} ${__APP_VERSION__} (built ${__BUILD_TIME__}) · log of ${beganAt.toISOString()}`,
     `browser: ${navigator.userAgent}`,
     // A secure context (HTTPS, localhost) is what lets the camera and the
     // clipboard work at all: worth knowing when one of them fails.

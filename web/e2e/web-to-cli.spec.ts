@@ -69,7 +69,7 @@ test("web → CLI: encrypted for a paired device and signed by the browser's key
   await page.getByRole("button", { name: "Create device ID" }).click();
   await page.getByText("Show ID as text").click();
   const browserId = (await page.getByTestId("my-id").textContent())!;
-  await page.getByPlaceholder("qrsend-id:…").fill(ids.cli);
+  await page.getByTestId("device-id-input").fill(ids.cli);
   await page.getByRole("button", { name: "Check" }).click();
   await page.getByRole("button", { name: "Yes, trust it" }).click();
   cli(["devices", "add", browserId, "--name", "browser", "--yes"], "cli");
@@ -108,7 +108,7 @@ test("web → CLI: forward secrecy with the receiver's one-time key", async ({ p
   await page.getByRole("button", { name: "Create device ID" }).click();
   await page.getByText("Show ID as text").click();
   const browserId = (await page.getByTestId("my-id").textContent())!;
-  await page.getByPlaceholder("qrsend-id:…").fill(id);
+  await page.getByTestId("device-id-input").fill(id);
   await page.getByRole("button", { name: "Check" }).click();
   await page.getByRole("button", { name: "Yes, trust it" }).click();
   cli(["devices", "add", browserId, "--name", "browser", "--yes"], device);
@@ -119,7 +119,7 @@ test("web → CLI: forward secrecy with the receiver's one-time key", async ({ p
     .find((l) => l.startsWith("ID:"))!
     .slice(3)
     .trim();
-  await page.getByPlaceholder("qrsend-id:…").fill(otherId);
+  await page.getByTestId("device-id-input").fill(otherId);
   await page.getByRole("button", { name: "Check" }).click();
   await page.getByRole("button", { name: "Yes, trust it" }).click();
 
@@ -189,7 +189,7 @@ test("web → CLI: the CLI connects to the sending browser over the network", as
     const said: string[] = [];
     await page.addInitScript(() => localStorage.setItem("qrsend.debug.log", "1"));
     page.on("console", (m) => {
-      if (m.text().startsWith("[qrsend]") && / link | tx +(a connection|connection)/.test(m.text())) said.push(m.text());
+      if (m.text().startsWith("[qr-transfer]") && / link | tx +(a connection|connection)/.test(m.text())) said.push(m.text());
     });
     await page.goto("./#/preview");
     await page.getByRole("combobox", { name: /Local network boost/ }).selectOption("wifi");

@@ -29,7 +29,7 @@
   <p>
     {t("home.how.pair.before")}<a href="#/devices">{t("home.how.pair.link")}</a>{t("home.how.pair.after")}
   </p>
-  <p class="muted">{t("home.how.offline")} <code>qrsend</code>{t("home.how.offline.end")}</p>
+  <p class="muted">{t("home.how.offline")}</p>
   <p class="muted">
     {t("home.how.preview.before")}<a href="#/preview">{t("home.how.preview.link")}</a>{t("home.how.preview.after")}
   </p>

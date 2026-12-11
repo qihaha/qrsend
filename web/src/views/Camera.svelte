@@ -183,7 +183,7 @@
   {/if}
 </div>
 {#if insecure}
-  <p class="card small" data-testid="camera-insecure">{t("camera.insecureHint")}</p>
+  <p class="card small" data-testid="camera-insecure">{t("camera.insecureHint", { name: t("app.name") })}</p>
 {/if}
 <div class="row spread small muted">
   <span>

@@ -450,7 +450,7 @@ async function resultFromRecord(rec: SessionRecord): Promise<RecvResult> {
       const bytes = await readWhole(await fileStore(), dir(rec.session, "out"));
       return { kind: "text", session: rec.session, text: new TextDecoder().decode(bytes.subarray(0, size)) };
     }
-    const entry: OutEntry = { path: `qrsend-${rec.session}.txt`, dir: false, size, offset: 0 };
+    const entry: OutEntry = { path: `transfer-${rec.session}.txt`, dir: false, size, offset: 0 };
     return { kind: "files", session: rec.session, entries: [entry] };
   }
   return { kind: "files", session: rec.session, entries: rec.entries ?? [] };

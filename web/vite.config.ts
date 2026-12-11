@@ -16,8 +16,8 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },
       manifest: {
-        name: "QRSend",
-        short_name: "QRSend",
+        name: "QR Transfer",
+        short_name: "QR Transfer",
         description: "Send any data through a stream of QR codes",
         theme_color: "#0f172a",
         background_color: "#0f172a",

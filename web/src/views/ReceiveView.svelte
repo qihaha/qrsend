@@ -323,9 +323,6 @@
   // it: taken up without showing anything. (The usual offer is answered as
   // well; whichever connects first is used.)
   let knownTried: number | undefined;
-  /** A command-line sender offered its kind of connection, which a browser cannot take. */
-  let tcpOffered = $state(false);
-  let tcpNoted = false;
   async function knownOffer(msg: LinkMessage) {
     overIfOfferedAnew(msg.id);
     if (linkDeclined || linked || knownTried === msg.id) return;
@@ -355,7 +352,6 @@
   let openUnreached = $state(false);
   async function openOffer(msg: LinkMessage) {
     openOffered = true;
-    tcpOffered = false;
     overIfOfferedAnew(msg.id);
     if (linkDeclined || linked || knownTried === msg.id) return;
     knownTried = msg.id;
@@ -428,16 +424,6 @@
       return;
     }
     if (isTcpOffer(msg)) {
-      // (A newer command-line sender offers a connection for browsers as
-      // well, a moment later or earlier: only without that is this worth
-      // a note.)
-      if (tcpNoted) return;
-      tcpNoted = true;
-      setTimeout(() => {
-        if (openOffered) return;
-        log("rx", "the sender offers a connection only the command line can take");
-        tcpOffered = true;
-      }, 6000);
       return;
     }
     if (!isOffer(msg)) {
@@ -696,10 +682,6 @@
 {:else if openUnreached && !result}
   <p class="small muted" data-testid="open-offer-unreached">
     {t("receive.openUnreached")}
-  </p>
-{:else if tcpOffered && !result}
-  <p class="small muted" data-testid="tcp-offer">
-    {t("receive.tcp.before")}<code>qrsend recv</code>{t("receive.tcp.after")}
   </p>
 {/if}
 

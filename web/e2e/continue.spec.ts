@@ -55,12 +55,13 @@ test("an unfinished transfer continues when the sender sends the same data again
     const had = await percent(receiver);
     expect(had).toBeLessThan(100);
 
-    // The inbox says how to carry on, for both kinds of sender, with the code to read off the screen.
+    // The inbox says how to carry on, with the code to read off the screen.
     await receiver.goto("./#/inbox");
     await receiver.getByRole("button", { name: "How to continue" }).click();
-    await expect(receiver.getByTestId("resume-code")).toContainText("send the very same data again");
-    await expect(receiver.getByTestId("resume-text")).toHaveText(/^qrsend send --resume QSR1-[A-Z2-7]+$/);
-    await expect(receiver.getByAltText("The resume command as a QR code")).toBeVisible();
+    await expect(receiver.getByTestId("resume-code")).toContainText("open the Send page and enter this code");
+    await expect(receiver.getByTestId("resume-text")).toHaveText(/^QSR1-[A-Z2-7]+$/);
+    await expect(receiver.getByAltText("The resume code as a QR code")).toBeVisible();
+    await expect(receiver.getByRole("button", { name: "Copy command" })).toHaveCount(0);
     // The receiver comes back to the transfer; what it has is still there.
     await receiver.getByRole("link", { name: "Continue" }).first().click();
     await expect(receiver).toHaveURL(new RegExp(`session=${session}`));
@@ -154,7 +155,7 @@ test("the receiver's resume code, typed into the sender, sends only what is miss
     // The code is read off the receiver's screen…
     await receiver.goto("./#/inbox");
     await receiver.getByRole("button", { name: "How to continue" }).click();
-    const code = (await receiver.getByTestId("resume-text").innerText()).split("--resume")[1].trim();
+    const code = (await receiver.getByTestId("resume-text").innerText()).trim();
     expect(code).toMatch(/^QSR1-[A-Z2-7]+$/);
     await receiver.getByRole("link", { name: "Continue" }).first().click();
 

@@ -96,7 +96,7 @@ test("the log can be cleared", async ({ page, context }) => {
   await page.getByTestId("copy-log").click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   // The heading stays; of what happened, only what came after the clearing.
-  expect(copied).toContain("QRSend ");
+  expect(copied).toContain("QR Transfer ");
   expect(copied).not.toContain("path=/devices");
   expect(copied).toContain("removed on the storage page");
 });

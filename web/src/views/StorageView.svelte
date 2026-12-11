@@ -104,11 +104,11 @@
 </script>
 
 <h2>{t("storage.title")}</h2>
-<p class="muted">{t("storage.intro")}</p>
+<p class="muted">{t("storage.intro", { name: t("app.name") })}</p>
 
 {#if loaded}
   <p data-testid="storage-total">
-    {t("storage.total.before")}<strong>{bytes(sum(things))}</strong>{t("storage.total.after")}
+    {t("storage.total.before", { name: t("app.name") })}<strong>{bytes(sum(things))}</strong>{t("storage.total.after")}
   </p>
   <ul class="list card">
     {#each things as thing (thing.id)}

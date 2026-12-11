@@ -189,9 +189,7 @@
       <p class="small muted">{t("devices.legacyStore")}</p>
     {/if}
     <p class="small muted">
-      {t("devices.showTo.before", { what: t(codes.length > 1 ? "devices.showTo.codes" : "devices.showTo.code") })}<code
-        >qrsend devices add</code
-      >{t("devices.showTo.after")}
+      {t("devices.showTo.before", { what: t(codes.length > 1 ? "devices.showTo.codes" : "devices.showTo.code") })}
       {#if codes.length > 1}
         {t("devices.showTo.many", { n: codes.length })}
       {/if}
@@ -285,7 +283,7 @@
     {/if}
     <label class="field">
       <span>{t("devices.pasteLabel")}</span>
-      <input type="text" bind:value={pasted} placeholder="qrsend-id:…" />
+      <input type="text" bind:value={pasted} placeholder={t("devices.idPlaceholder")} data-testid="device-id-input" />
     </label>
     <button disabled={!pasted.trim()} onclick={() => check(pasted)}>{t("devices.check")}</button>
   {/if}

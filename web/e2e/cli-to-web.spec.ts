@@ -315,7 +315,7 @@ test("the diagnostic log tells how a transfer went, not what was in it", async (
     await expect(page.getByTestId("copy-log")).toContainText("Copied");
     const text = await page.evaluate(() => navigator.clipboard.readText());
     // Which build, which browser, and the steps with their timings.
-    expect(text).toMatch(/^QRSend \d+\.\d+\.\d+ \(built /);
+    expect(text).toMatch(/^QR Transfer \d+\.\d+\.\d+ \(built /);
     expect(text).toContain("browser: ");
     expect(text).toMatch(/camera +started/);
     expect(text).toMatch(/camera +reading +source=camera picture=\d+×\d+ decoder=\w+/);

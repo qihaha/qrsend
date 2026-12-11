@@ -158,13 +158,13 @@ test("a device trusted with its older keys takes the new ones into the same reco
   const [classic, full] = [id(["--classic"]), id([])];
   await page.goto("./#/devices");
   const add = async (text: string) => {
-    await page.getByPlaceholder("qrsend-id:…").fill(text);
+    await page.getByTestId("device-id-input").fill(text);
     await page.getByRole("button", { name: "Check" }).click();
     await page.getByRole("button", { name: "Yes, trust it" }).click();
   };
   // Before it is trusted, the page says what kind of ID this is; after,
   // the list does, and so does the page a transfer is sent from.
-  await page.getByPlaceholder("qrsend-id:…").fill(classic);
+  await page.getByTestId("device-id-input").fill(classic);
   await page.getByRole("button", { name: "Check" }).click();
   await expect(page.getByTestId("older-candidate-warning")).toBeVisible();
   await page.getByRole("button", { name: "Yes, trust it" }).click();
@@ -197,7 +197,7 @@ test("a device trusted with its older keys takes the new ones into the same reco
   await expect(page.getByText("encrypted (post-quantum)")).toBeVisible();
   await page.goto("./#/devices");
   // The older ID once more is refused: it would take the keys away again.
-  await page.getByPlaceholder("qrsend-id:…").fill(classic);
+  await page.getByTestId("device-id-input").fill(classic);
   await page.getByRole("button", { name: "Check" }).click();
   await page.getByRole("button", { name: "Yes, trust it" }).click();
   await expect(page.getByText("this is its older ID").first()).toBeVisible();
